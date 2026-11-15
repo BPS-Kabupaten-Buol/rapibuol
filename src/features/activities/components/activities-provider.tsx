@@ -4,11 +4,7 @@ import { type Activity, type ActivityQuadrant } from '../data/schema'
 import { useToggleActivityDone } from '../hooks/use-toggle-activity-done'
 
 type ActivitiesDialogType =
-  | 'create'
-  | 'update'
-  | 'delete'
-  | 'import'
-  | 'google-tasks'
+  'create' | 'update' | 'delete' | 'import' | 'google-tasks'
 
 type ActivitiesContextType = {
   open: ActivitiesDialogType | null
@@ -21,7 +17,7 @@ type ActivitiesContextType = {
   currentRow: Activity | null
   setCurrentRow: React.Dispatch<React.SetStateAction<Activity | null>>
   detailActivity: Activity | null
-  setDetailActivity: (activity: Activity | null) => void
+  setDetailActivity: React.Dispatch<React.SetStateAction<Activity | null>>
   /** Aktivitas sumber saat membuat salinan lewat tombol Duplikat. */
   duplicateFrom: Activity | null
   setDuplicateFrom: (activity: Activity | null) => void

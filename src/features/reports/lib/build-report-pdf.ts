@@ -1,8 +1,5 @@
 import { PdfBuilder, type PdfAlign } from '@/lib/pdf'
-import { type ReportDocInput } from './build-report-docx'
-
-/** Bobot lebar kolom tabel kegiatan (relatif, total diskalakan ke halaman). */
-const PDF_WIDTHS = [380, 1200, 900, 2500, 560, 780, 950, 1600, 768]
+import { REPORT_COLUMN_WEIGHTS, type ReportDocInput } from './build-report-docx'
 
 const PDF_ALIGNMENTS: PdfAlign[] = [
   'center',
@@ -30,7 +27,7 @@ const TABLE_HEADERS = [
 
 /** Menyusun PDF rekap bulanan/triwulanan. */
 export function buildReportPdf(input: ReportDocInput): Blob {
-  const pdf = new PdfBuilder()
+  const pdf = new PdfBuilder({ landscape: true })
 
   pdf.text('REKAPITULASI KEGIATAN PEGAWAI', {
     size: 14,
@@ -75,12 +72,12 @@ export function buildReportPdf(input: ReportDocInput): Blob {
     ]
 
     pdf.table(rows, {
-      widths: PDF_WIDTHS,
+      widths: REPORT_COLUMN_WEIGHTS,
       alignments: PDF_ALIGNMENTS,
       headerRow: true,
-      fontSize: 7.5,
-      lineHeight: 9,
-      padding: 2,
+      fontSize: 9,
+      lineHeight: 12,
+      padding: 4,
     })
   }
 
@@ -113,6 +110,7 @@ export function buildReportPdf(input: ReportDocInput): Blob {
       alignments: ['center', 'center'],
       headerRow: false,
       borders: false,
+      keepTogether: true,
       fontSize: 10,
       lineHeight: 14,
       padding: 0,

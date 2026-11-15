@@ -1,13 +1,16 @@
+import { useEffect, useEffectEvent } from 'react'
 import { format } from 'date-fns'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { deleteActivity } from '@/features/activities/api/activities'
 import { GoogleTasksImportDialog } from '@/features/google-tasks/components/google-tasks-import-dialog'
-import { ActivityDetailDrawer } from './activity-detail-drawer'
+import { openActivityDrawerHistory } from '../lib/drawer-history'
 import { ActivitiesImportDialog } from './activities-import-dialog'
 import { ActivitiesMutateDrawer } from './activities-mutate-drawer'
 import { useActivities } from './activities-provider'
+import { ActivityDetailDrawer } from './activity-detail-drawer'
 
 export function ActivitiesDialogs() {
   const {
@@ -23,6 +26,17 @@ export function ActivitiesDialogs() {
     setDuplicateFrom,
   } = useActivities()
   const queryClient = useQueryClient()
+  const { history } = useRouter()
+  const drawerOpen = !!detailActivity || open === 'create' || open === 'update'
+  const closeDrawer = useEffectEvent(() => {
+    setDetailActivity(null)
+    setOpen(null)
+    setCurrentRow(null)
+    setDuplicateFrom(null)
+  })
+  useEffect(() => {
+    if (drawerOpen) return openActivityDrawerHistory(history, closeDrawer)
+  }, [drawerOpen, history])
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteActivity(id),
@@ -60,8 +74,9 @@ export function ActivitiesDialogs() {
         }}
         onNotesSaved={(activity, notes) => {
           // Abaikan hasil simpan yang datang setelah drawer ditutup.
-          if (detailActivity?.id !== activity.id) return
-          setDetailActivity({ ...activity, notes })
+          setDetailActivity((current) =>
+            current?.id === activity.id ? { ...current, notes } : current
+          )
         }}
       />
 
@@ -69,7 +84,7 @@ export function ActivitiesDialogs() {
         key={`activity-create-${defaultDate ? format(defaultDate, 'yyyy-MM-dd') : 'today'}-${defaultQuadrant ?? 'none'}-${duplicateFrom?.id ?? 'new'}`}
         open={open === 'create'}
         onOpenChange={() => {
-          setOpen('create')
+          setOpen(null)
           setDuplicateFrom(null)
         }}
         defaultDate={defaultDate ?? undefined}
@@ -94,7 +109,7 @@ export function ActivitiesDialogs() {
             key={`activity-update-${currentRow.id}`}
             open={open === 'update'}
             onOpenChange={() => {
-              setOpen('update')
+              setOpen(null)
               setTimeout(() => {
                 setCurrentRow(null)
               }, 500)

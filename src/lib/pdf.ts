@@ -24,12 +24,12 @@ export type PdfTableOptions = {
   fontSize?: number
   lineHeight?: number
   padding?: number
+  keepTogether?: boolean
 }
 
 const PAGE_W = 595
 const PAGE_H = 842
-const MARGIN = 56
-const CONTENT_W = PAGE_W - MARGIN * 2
+const MARGIN = 40
 
 /** Lebar karakter Helvetica (per 1000 unit) untuk kode ASCII 32-126. */
 const HELVETICA_WIDTHS = [
@@ -121,16 +121,24 @@ function wrapText(text: string, maxWidth: number, size: number): string[] {
 }
 
 function escapePdfText(text: string): string {
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)')
+  return text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')
 }
 
 export class PdfBuilder {
   private pages: string[][] = []
   private current: string[] = []
   private cursor = MARGIN
+  private readonly pageWidth: number
+  private readonly pageHeight: number
+
+  constructor({ landscape = false }: { landscape?: boolean } = {}) {
+    this.pageWidth = landscape ? PAGE_H : PAGE_W
+    this.pageHeight = landscape ? PAGE_W : PAGE_H
+  }
+
+  private get contentWidth(): number {
+    return this.pageWidth - MARGIN * 2
+  }
 
   text(content: string, options: PdfTextOptions = {}): this {
     const size = options.size ?? 10
@@ -138,15 +146,15 @@ export class PdfBuilder {
     const align = options.align ?? 'left'
     const lineHeight = size * 1.35
 
-    const lines = wrapText(content, CONTENT_W, size)
+    const lines = wrapText(content, this.contentWidth, size)
 
     for (const line of lines) {
       this.ensureSpace(lineHeight)
 
       const width = measure(line, size)
       let x = MARGIN
-      if (align === 'center') x = MARGIN + (CONTENT_W - width) / 2
-      if (align === 'right') x = MARGIN + CONTENT_W - width
+      if (align === 'center') x = MARGIN + (this.contentWidth - width) / 2
+      if (align === 'right') x = MARGIN + this.contentWidth - width
 
       if (line) {
         this.drawText(line, x, this.cursor + size * 0.8, size, bold)
@@ -161,7 +169,9 @@ export class PdfBuilder {
   table(rows: string[][], options: PdfTableOptions): this {
     const weights = options.widths
     const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
-    const columns = weights.map((weight) => (weight / totalWeight) * CONTENT_W)
+    const columns = weights.map(
+      (weight) => (weight / totalWeight) * this.contentWidth
+    )
 
     const fontSize = options.fontSize ?? 9
     const lineHeight = options.lineHeight ?? 11
@@ -170,33 +180,27 @@ export class PdfBuilder {
     const alignments = options.alignments ?? []
     const headerRow = options.headerRow ?? true
 
-    const drawRow = (row: string[], isHeader: boolean) => {
-      const wrapped = row.map((cell, index) =>
+    const wrapRow = (row: string[]) =>
+      row.map((cell, index) =>
         wrapText(cell, Math.max(columns[index] - padding * 2, 8), fontSize)
       )
-
-      const height =
-        Math.max(...wrapped.map((lines) => lines.length), 1) * lineHeight +
-        padding * 2
-
-      if (this.cursor + height > PAGE_H - MARGIN) {
-        this.finishPage()
-
-        // Ulangi baris header di halaman baru.
-        if (headerRow && !isHeader && rows.length > 0) {
-          drawRow(rows[0], true)
-        }
-      }
-
+    const rowHeight = (wrapped: string[][]) =>
+      Math.max(...wrapped.map((lines) => lines.length), 1) * lineHeight +
+      padding * 2
+    const header = headerRow && rows.length ? wrapRow(rows[0]) : null
+    const bottom = this.pageHeight - MARGIN
+    const pageSpace = this.pageHeight - MARGIN * 2
+    const drawRow = (wrapped: string[][], isHeader: boolean) => {
+      const height = rowHeight(wrapped)
       let x = MARGIN
 
-      for (let index = 0; index < row.length; index++) {
+      for (let index = 0; index < wrapped.length; index++) {
         const width = columns[index]
         const align = alignments[index] ?? 'left'
 
         if (borders) {
           this.current.push(
-            `0.5 w 0.55 0.55 0.55 RG ${x} ${PAGE_H - this.cursor - height} ${width} ${height} re S`
+            `0.5 w 0.55 0.55 0.55 RG ${x} ${this.pageHeight - this.cursor - height} ${width} ${height} re S`
           )
         }
 
@@ -224,8 +228,50 @@ export class PdfBuilder {
       this.cursor += height
     }
 
+    const nextPage = () => {
+      this.finishPage()
+      if (header) drawRow(header, true)
+    }
+
+    if (options.keepTogether) {
+      const height = rows.reduce((sum, row) => sum + rowHeight(wrapRow(row)), 0)
+      if (height <= pageSpace && this.cursor + height > bottom)
+        this.finishPage()
+    }
+
     for (let index = 0; index < rows.length; index++) {
-      drawRow(rows[index], index === 0 && headerRow)
+      const wrapped = wrapRow(rows[index])
+      if (index === 0 && headerRow) {
+        if (this.cursor + rowHeight(wrapped) > bottom) this.finishPage()
+        drawRow(wrapped, true)
+        continue
+      }
+
+      const freshSpace = pageSpace - (header ? rowHeight(header) : 0)
+      if (
+        rowHeight(wrapped) <= freshSpace &&
+        this.cursor + rowHeight(wrapped) > bottom
+      )
+        nextPage()
+
+      const lines = Math.max(...wrapped.map((cell) => cell.length), 1)
+      let offset = 0
+      while (offset < lines) {
+        const capacity = Math.floor(
+          (bottom - this.cursor - padding * 2) / lineHeight
+        )
+        if (capacity < 1) {
+          nextPage()
+          continue
+        }
+        const count = Math.min(capacity, lines - offset)
+        drawRow(
+          wrapped.map((cell) => cell.slice(offset, offset + count)),
+          false
+        )
+        offset += count
+        if (offset < lines) nextPage()
+      }
     }
 
     return this
@@ -264,7 +310,7 @@ export class PdfBuilder {
       const contentId = contentStart + index
       addObject(
         3 + index,
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.pageWidth} ${this.pageHeight}] ` +
           `/Resources << /Font << /F1 ${regularFont} 0 R /F2 ${boldFont} 0 R >> >> ` +
           `/Contents ${contentId} 0 R >>`
       )
@@ -311,7 +357,7 @@ export class PdfBuilder {
     bold: boolean
   ): void {
     const font = bold ? '/F2' : '/F1'
-    const y = PAGE_H - baselineFromTop
+    const y = this.pageHeight - baselineFromTop
 
     this.current.push(
       `BT ${font} ${size} Tf 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm (${escapePdfText(sanitize(text))}) Tj ET`
@@ -319,7 +365,7 @@ export class PdfBuilder {
   }
 
   private ensureSpace(height: number): void {
-    if (this.cursor + height > PAGE_H - MARGIN) {
+    if (this.cursor + height > this.pageHeight - MARGIN) {
       this.finishPage()
     }
   }

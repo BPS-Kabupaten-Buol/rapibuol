@@ -25,6 +25,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
 
   return (
     <header
+      data-slot='app-header'
       className={cn(
         'z-50 h-16 bg-(--header) text-(--header-foreground)',
         fixed && 'header-fixed peer/header sticky top-0 w-[inherit]',
@@ -35,7 +36,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
     >
       <div
         className={cn(
-          'relative flex h-full items-center gap-3 p-4 sm:gap-4 [&_button]:focus-visible:ring-(--header-ring)',
+          'relative flex h-full items-center gap-3 rounded-[inherit] p-4 after:rounded-[inherit] sm:gap-4 [&_button]:focus-visible:ring-(--header-ring)',
           offset > 10 &&
             fixed &&
             'after:absolute after:inset-0 after:-z-10 after:bg-(--header)/90 after:backdrop-blur-lg'

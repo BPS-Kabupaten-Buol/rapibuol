@@ -73,10 +73,11 @@
 }
 
 @media (min-width: 48rem) {
-  :root:has([data-variant='floating']) {
-    --header: var(--background);
-    --header-foreground: var(--foreground);
-    --header-ring: var(--ring);
+  :root:has([data-variant='floating']) [data-slot='app-header'] {
+    margin: 0.5rem;
+    width: auto;
+    border-radius: 0.75rem;
+    top: 0.5rem;
   }
 }
 

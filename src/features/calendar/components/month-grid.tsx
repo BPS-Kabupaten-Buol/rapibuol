@@ -18,8 +18,6 @@ import {
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 /** Jumlah label aktivitas yang muat di sel ponsel. */
 const MAX_MOBILE_CHIPS = 3
-/** Perkiraan tinggi satu label aktivitas di ponsel. */
-const MOBILE_CHIP_H = 15
 
 /** Tinggi area tanggal di atas lajur event. */
 const DAY_HEADER_H = 32
@@ -103,7 +101,7 @@ export function MonthGrid({
             const hasOverflow = week.overflow.length > 0
 
             // Di ponsel, aktivitas rentang digambar sebagai bar yang menyambung
-            // antar hari; aktivitas satu hari tetap jadi teks di dalam sel.
+            // antar hari; aktivitas satu hari memakai label berwarna di sel.
             // Lajur dirapatkan supaya bar tidak menyisakan baris kosong.
             const laneMap = new Map<number, number>()
             const multiDayBars: Array<{ bar: WeekBar; lane: number }> = []
@@ -135,10 +133,9 @@ export function MonthGrid({
             const rowHeight = Math.max(
               84,
               DAY_HEADER_H +
-                6 +
                 mobileBarLanes * LANE_H +
-                maxMobileChips * MOBILE_CHIP_H +
-                4,
+                maxMobileChips * LANE_H +
+                LANE_H,
               DAY_HEADER_H + week.laneCount * LANE_H + (hasOverflow ? 16 : 4)
             )
 
@@ -285,8 +282,8 @@ export function MonthGrid({
                           year: 'numeric',
                         })}
                         className={cn(
-                          'flex min-w-0 flex-col items-start gap-1 border-r border-b p-1.5 text-left transition-colors',
-                          'hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none',
+                          'flex min-w-0 flex-col items-start gap-0.5 border-r border-b p-1.5 text-left transition-colors sm:gap-1',
+                          'hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
                           dayIndex === 6 && 'border-r-0',
                           !inMonth && 'opacity-60',
                           isDropTarget &&
@@ -302,35 +299,38 @@ export function MonthGrid({
                           {format(day, 'd')}
                         </span>
 
-                        {/* Aktivitas satu hari sebagai teks; yang rentang jadi
+                        {/* Aktivitas satu hari sebagai label; yang rentang jadi
                             bar di atasnya, termasuk di ponsel. */}
                         <div
-                          className='flex w-full min-w-0 flex-col gap-0.5 sm:hidden'
-                          style={{ marginTop: mobileBarLanes * LANE_H }}
+                          className='-mx-1.5 flex w-[calc(100%+0.75rem)] min-w-0 flex-col sm:hidden'
+                          style={{
+                            marginTop: mobileBarLanes * LANE_H,
+                            gap: LANE_H - BAR_H,
+                          }}
                         >
                           {dayActivities
                             .slice(0, MAX_MOBILE_CHIPS)
                             .map((activity) => (
                               <span
                                 key={activity.id}
-                                className='flex w-full min-w-0 items-start gap-1 text-[10px] leading-tight'
+                                title={barTitle(activity)}
+                                className={cn(
+                                  'flex h-[17px] w-full min-w-0 items-center gap-1 rounded-md px-1.5 text-[11px] leading-none',
+                                  activity.is_done
+                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                    : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                                )}
                               >
                                 <span
                                   className={cn(
-                                    'mt-[3px] h-1.5 w-1.5 shrink-0 rounded-full',
+                                    'h-1.5 w-1.5 shrink-0 rounded-full',
                                     activity.is_done
                                       ? 'bg-emerald-500'
                                       : 'bg-amber-500'
                                   )}
                                 />
-                                <span
-                                  className={cn(
-                                    'min-w-0 flex-1 truncate',
-                                    // Status cukup dibedakan lewat warna titik.
-                                    activity.is_done && 'text-muted-foreground'
-                                  )}
-                                >
-                                  {activity.description}
+                                <span className='min-w-0 flex-1 truncate'>
+                                  {barLabel(activity, false)}
                                 </span>
                               </span>
                             ))}

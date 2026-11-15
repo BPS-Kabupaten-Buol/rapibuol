@@ -25,8 +25,8 @@ export type ReportDocInput = {
   }
 }
 
-/** Lebar kolom tabel kegiatan (twips, total = lebar area teks A4). */
-const TABLE_WIDTHS = [380, 1200, 900, 2500, 560, 780, 950, 1600, 768]
+/** Bobot kolom yang sama untuk pratinjau, PDF, dan DOCX. */
+export const REPORT_COLUMN_WEIGHTS = [4, 12, 10, 25, 8, 8, 10, 15, 8]
 const IDENTITY_WIDTHS = [900, 4500, 1000, 3238]
 const SIGNATURE_WIDTHS = [
   Math.floor(CONTENT_WIDTH / 2),
@@ -47,11 +47,13 @@ const TABLE_HEADERS = [
 
 /** Titik potong tambahan supaya URL panjang bisa turun baris di Word. */
 function breakableLink(link: string): string {
-  return link.replace(/\//g, '/\u200B').replace(/[?&]/g, (match) => `${match}\u200B`)
+  return link
+    .replace(/\//g, '/\u200B')
+    .replace(/[?&]/g, (match) => `${match}\u200B`)
 }
 
 function headerCells(): DocxCell[] {
-  return TABLE_HEADERS.map((text) => ({ text, align: 'center' }))
+  return TABLE_HEADERS.map((text) => ({ text, align: 'center', size: 20 }))
 }
 
 function bodyCells(row: ReportDocRow, index: number): DocxCell[] {
@@ -59,7 +61,7 @@ function bodyCells(row: ReportDocRow, index: number): DocxCell[] {
     { text: String(index + 1), align: 'center' },
     { text: row.date, align: 'center' },
     { text: row.time, align: 'center' },
-    { text: row.description },
+    { text: row.description, size: 20 },
     { text: row.volume, align: 'right' },
     { text: row.unit },
     { text: row.team },
@@ -70,7 +72,7 @@ function bodyCells(row: ReportDocRow, index: number): DocxCell[] {
 
 /** Menyusun dokumen DOCX rekap bulanan/triwulanan. */
 export function buildReportDocx(input: ReportDocInput): Blob {
-  const builder = new DocxBuilder()
+  const builder = new DocxBuilder({ landscape: true })
 
   builder
     .paragraph('REKAPITULASI KEGIATAN PEGAWAI', {
@@ -117,7 +119,7 @@ export function buildReportDocx(input: ReportDocInput): Blob {
           headerCells(),
           ...input.rows.map((row, index) => bodyCells(row, index)),
         ],
-        { widths: TABLE_WIDTHS, headerRow: true }
+        { widths: REPORT_COLUMN_WEIGHTS, headerRow: true }
       )
       .paragraph('', { spaceAfter: 160 })
   }
@@ -136,33 +138,31 @@ export function buildReportDocx(input: ReportDocInput): Blob {
     )
   }
 
-  builder
-    .paragraph('', { spaceAfter: 400 })
-    .table(
+  builder.paragraph('', { spaceAfter: 400 }).table(
+    [
       [
-        [
-          { text: 'Mengetahui,', align: 'center', size: 22 },
-          { text: `Buol, ${input.printedOn}`, align: 'center', size: 22 },
-        ],
-        [
-          { text: 'Kepala BPS Kabupaten Buol', align: 'center', size: 22 },
-          { text: 'Pegawai yang bersangkutan', align: 'center', size: 22 },
-        ],
-        [
-          { text: '', align: 'center', size: 22 },
-          { text: '', align: 'center', size: 22 },
-        ],
-        [
-          { text: '', align: 'center', size: 22 },
-          { text: '', align: 'center', size: 22 },
-        ],
-        [
-          { text: '...............................', align: 'center', size: 22 },
-          { text: input.employeeName, align: 'center', size: 22 },
-        ],
+        { text: 'Mengetahui,', align: 'center', size: 22 },
+        { text: `Buol, ${input.printedOn}`, align: 'center', size: 22 },
       ],
-      { widths: SIGNATURE_WIDTHS, borders: false }
-    )
+      [
+        { text: 'Kepala BPS Kabupaten Buol', align: 'center', size: 22 },
+        { text: 'Pegawai yang bersangkutan', align: 'center', size: 22 },
+      ],
+      [
+        { text: '', align: 'center', size: 22 },
+        { text: '', align: 'center', size: 22 },
+      ],
+      [
+        { text: '', align: 'center', size: 22 },
+        { text: '', align: 'center', size: 22 },
+      ],
+      [
+        { text: '...............................', align: 'center', size: 22 },
+        { text: input.employeeName, align: 'center', size: 22 },
+      ],
+    ],
+    { widths: SIGNATURE_WIDTHS, borders: false }
+  )
 
   return builder.toBlob()
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   type LucideIcon,
@@ -15,8 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { getTeams } from '@/features/teams/api/teams'
-import { getUnits } from '@/features/units/api/units'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,13 +27,14 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
-import { cn } from '@/lib/utils'
+import { getTeams } from '@/features/teams/api/teams'
+import { getUnits } from '@/features/units/api/units'
 import { updateActivity } from '../api/activities'
-import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
+import { type Activity } from '../data/schema'
 import { formatActivityTime } from '../lib/activity-time'
 import { getActivityCalendarUrl } from '../lib/google-calendar-link'
+import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
 import { ActivityDoneToggle } from './activity-done-toggle'
-import { type Activity } from '../data/schema'
 
 type ActivityDetailDrawerProps = {
   open: boolean
@@ -134,6 +134,9 @@ function NotesEditor({
     [mutateAsync]
   )
 
+  const flushOnClose = useEffectEvent(() => flush(draft))
+  useEffect(() => () => flushOnClose(), [])
+
   // Jeda 800 ms setelah berhenti mengetik.
   useEffect(() => {
     if (draft.trim() === savedRef.current) return
@@ -184,7 +187,8 @@ export function ActivityDetailDrawer({
     enabled: open,
   })
 
-  const unitName = units.find((unit) => unit.id === activity?.unit)?.name ?? null
+  const unitName =
+    units.find((unit) => unit.id === activity?.unit)?.name ?? null
   const teamName =
     teams.find((team) => team.id === activity?.assignor)?.name ?? null
   const time = activity

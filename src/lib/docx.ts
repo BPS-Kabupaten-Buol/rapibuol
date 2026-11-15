@@ -32,10 +32,8 @@ export type DocxParagraphOptions = {
 /** Lebar area teks A4 (11906) dikurangi margin 1134 kiri-kanan. */
 export const CONTENT_WIDTH = 9638
 
-const SECT_PR =
-  '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>' +
-  '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="0" w:footer="0" w:gutter="0"/>' +
-  '</w:sectPr>'
+const PAGE_MARGINS =
+  '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="0" w:footer="0" w:gutter="0"/>'
 
 function escapeXml(text: string): string {
   return text
@@ -96,11 +94,18 @@ function cellXml(cell: DocxCell, width: number): string {
   )
 }
 
-function tableXml(rows: DocxCell[][], options: DocxTableOptions): string {
-  const widths = options.widths
-  const grid = widths
-    .map((width) => `<w:gridCol w:w="${width}"/>`)
-    .join('')
+function tableXml(
+  rows: DocxCell[][],
+  options: DocxTableOptions,
+  contentWidth: number
+): string {
+  const total = options.widths.reduce((sum, width) => sum + width, 0)
+  const widths = options.widths.map((width) =>
+    Math.floor((width / total) * contentWidth)
+  )
+  widths[widths.length - 1] +=
+    contentWidth - widths.reduce((sum, width) => sum + width, 0)
+  const grid = widths.map((width) => `<w:gridCol w:w="${width}"/>`).join('')
 
   const body = rows
     .map((row, rowIndex) => {
@@ -121,7 +126,7 @@ function tableXml(rows: DocxCell[][], options: DocxTableOptions): string {
 
   return (
     '<w:tbl><w:tblPr>' +
-    `<w:tblW w:w="${CONTENT_WIDTH}" w:type="dxa"/><w:jc w:val="center"/>` +
+    `<w:tblW w:w="${contentWidth}" w:type="dxa"/><w:jc w:val="center"/>` +
     borderXml(options.borders === false ? 'none' : 'single') +
     '<w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar>' +
     `<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`
@@ -280,6 +285,11 @@ const DOCX_MIME =
 /** Penyusun dokumen Word sederhana: paragraf, tabel, dan pemisah halaman. */
 export class DocxBuilder {
   private blocks: string[] = []
+  private readonly landscape: boolean
+
+  constructor({ landscape = false }: { landscape?: boolean } = {}) {
+    this.landscape = landscape
+  }
 
   paragraph(text: string, options: DocxParagraphOptions = {}): this {
     this.blocks.push(paragraphXml(text, options))
@@ -287,7 +297,9 @@ export class DocxBuilder {
   }
 
   table(rows: DocxCell[][], options: DocxTableOptions): this {
-    this.blocks.push(tableXml(rows, options))
+    this.blocks.push(
+      tableXml(rows, options, this.landscape ? 14570 : CONTENT_WIDTH)
+    )
     return this
   }
 
@@ -297,10 +309,17 @@ export class DocxBuilder {
   }
 
   toBlob(): Blob {
+    const section =
+      '<w:sectPr>' +
+      (this.landscape
+        ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>'
+        : '<w:pgSz w:w="11906" w:h="16838"/>') +
+      PAGE_MARGINS +
+      '</w:sectPr>'
     const documentXml =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-      `<w:body>${this.blocks.join('')}${SECT_PR}</w:body></w:document>`
+      `<w:body>${this.blocks.join('')}${section}</w:body></w:document>`
 
     const encoder = new TextEncoder()
     const zip = zipStore([

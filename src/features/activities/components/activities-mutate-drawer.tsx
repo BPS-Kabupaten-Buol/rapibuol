@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { z } from 'zod'
 import { format } from 'date-fns'
 import { useForm } from 'react-hook-form'
@@ -33,10 +34,7 @@ import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
 import { createActivity, updateActivity } from '../api/activities'
 import { type Activity, type ActivityQuadrant } from '../data/schema'
-import {
-  isMissingColumn,
-  missingColumnHint,
-} from '../lib/schema-column-error'
+import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
 
 type ActivityMutateDrawerProps = {
   open: boolean
@@ -153,19 +151,16 @@ export function ActivitiesMutateDrawer({
 
         const isThisMonth = newActivity.date.startsWith(today.substring(0, 7))
         if (isThisMonth) {
-          queryClient.setQueryData<ActivityStats>(
-            ['stats', user.id],
-            (old) => {
-              if (!old) return old
-              return {
-                ...old,
-                totalVolume: (old.totalVolume ?? 0) + (newActivity.volume ?? 0),
-                pendingCount: newActivity.is_done
-                  ? old.pendingCount
-                  : (old.pendingCount ?? 0) + 1,
-              }
+          queryClient.setQueryData<ActivityStats>(['stats', user.id], (old) => {
+            if (!old) return old
+            return {
+              ...old,
+              totalVolume: (old.totalVolume ?? 0) + (newActivity.volume ?? 0),
+              pendingCount: newActivity.is_done
+                ? old.pendingCount
+                : (old.pendingCount ?? 0) + 1,
             }
-          )
+          })
         }
       }
 
@@ -304,6 +299,10 @@ export function ActivitiesMutateDrawer({
     onOpenChange(false)
     form.reset()
   }
+
+  useEffect(() => {
+    if (!open) form.reset()
+  }, [open, form])
 
   return (
     <Sheet
