@@ -46,6 +46,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
+import { type Activity } from '../data/schema'
 import {
   getMonthRange,
   getPresetRange,
@@ -53,7 +54,6 @@ import {
   type DatePeriod,
   type DatePreset,
 } from '../lib/activity-date-range'
-import { type Activity } from '../data/schema'
 import { exportActivities } from '../lib/export-activities'
 import { ActivitiesCards } from './activities-cards'
 import { activitiesColumns } from './activities-columns'
@@ -200,6 +200,8 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: filteredData,
+    // Autosave tidak boleh mereset halaman dan memicu navigasi drawer.
+    autoResetPageIndex: false,
     columns: activitiesColumns(teams, units, selectionMode),
     state: {
       sorting,

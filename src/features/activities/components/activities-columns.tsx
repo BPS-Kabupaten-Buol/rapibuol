@@ -8,7 +8,9 @@ import { type Team } from '@/features/teams/api/teams'
 import { type Unit } from '@/features/units/api/units'
 import { statuses } from '../data/data'
 import { type Activity } from '../data/schema'
+import { getActivityAchievement } from '../lib/activity-achievement'
 import { ActivityDoneToggle } from './activity-done-toggle'
+import { ActivityProgress } from './activity-progress'
 import { DataTableRowActions } from './data-table-row-actions'
 
 function truncateUrl(url: string, maxLength = 30): string {
@@ -132,7 +134,7 @@ export const activitiesColumns = (
   {
     accessorKey: 'volume',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Volume' />
+      <DataTableColumnHeader column={column} title='Target' />
     ),
     meta: {
       className: 'w-[100px] text-center',
@@ -140,6 +142,30 @@ export const activitiesColumns = (
     },
     cell: ({ row }) => (
       <div className='text-center'>{row.getValue('volume') ?? '-'}</div>
+    ),
+  },
+  {
+    accessorKey: 'realization',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Realisasi' />
+    ),
+    cell: ({ row }) => (
+      <div className='text-center'>{row.original.realization ?? 0}</div>
+    ),
+  },
+  {
+    id: 'achievement',
+    accessorFn: (activity) =>
+      getActivityAchievement(activity.volume, activity.realization),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Capaian' />
+    ),
+    cell: ({ row }) => (
+      <ActivityProgress
+        target={row.original.volume}
+        realization={row.original.realization}
+        className='min-w-40'
+      />
     ),
   },
   {
@@ -286,7 +312,9 @@ export const activitiesColumns = (
       <DataTableRowActions
         row={row}
         unitName={units.find((u) => u.id === row.original.unit)?.name ?? null}
-        teamName={teams.find((t) => t.id === row.original.assignor)?.name ?? null}
+        teamName={
+          teams.find((t) => t.id === row.original.assignor)?.name ?? null
+        }
       />
     ),
   },

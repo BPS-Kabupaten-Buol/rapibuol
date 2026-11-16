@@ -36,6 +36,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ActivityProgress } from '@/features/activities/components/activity-progress'
+import {
+  formatAchievement,
+  getActivityAchievement,
+} from '@/features/activities/lib/activity-achievement'
 import {
   getMonthRange,
   getPresetRange,
@@ -43,6 +48,7 @@ import {
   type DatePeriod,
   type DatePreset,
 } from '@/features/activities/lib/activity-date-range'
+import { formatActivitySchedule } from '@/features/activities/lib/activity-time'
 
 type DateFilter = DatePreset
 
@@ -73,7 +79,9 @@ const EXPORT_COLUMNS = [
   { key: 'description' as const, header: 'Deskripsi' },
   { key: 'start_time' as const, header: 'Jam Mulai' },
   { key: 'end_time' as const, header: 'Jam Selesai' },
-  { key: 'volume' as const, header: 'Volume' },
+  { key: 'volume' as const, header: 'Target' },
+  { key: 'realization' as const, header: 'Realisasi' },
+  { key: 'achievement' as const, header: 'Capaian' },
   { key: 'unit_name' as const, header: 'Satuan' },
   { key: 'team_name' as const, header: 'Tim' },
   { key: 'link_bukti_dukung' as const, header: 'Link Bukti Dukung' },
@@ -166,6 +174,10 @@ export function MemberActivityDialog({
   const handleExport = () => {
     const exportData = filteredData.map((a) => ({
       ...a,
+      realization: a.realization ?? 0,
+      achievement: formatAchievement(
+        getActivityAchievement(a.volume, a.realization)
+      ),
       unit_name: a.unit?.name ?? '-',
       team_name: a.assignor_team?.name ?? '-',
       is_done: a.is_done ? 'Selesai' : 'Pending',
@@ -323,25 +335,9 @@ export function MemberActivityDialog({
                   />
                   <div className='flex min-w-0 flex-1 flex-col gap-2'>
                     <div className='flex flex-wrap items-center gap-2'>
-                      <span className='inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'>
-                        {format(new Date(act.date), 'EEE, d MMM yyyy', {
-                          locale: id,
-                        })}
+                      <span className='min-w-0 rounded-md bg-muted px-2 py-0.5 text-xs font-medium break-words text-muted-foreground'>
+                        {formatActivitySchedule(act)}
                       </span>
-                      {act.end_date && (
-                        <span className='inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'>
-                          s/d{' '}
-                          {format(new Date(act.end_date), 'EEE, d MMM yyyy', {
-                            locale: id,
-                          })}
-                        </span>
-                      )}
-                      {act.start_time && (
-                        <span className='inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums'>
-                          {act.start_time.slice(0, 5)}
-                          {act.end_time ? ` – ${act.end_time.slice(0, 5)}` : ''}
-                        </span>
-                      )}
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold',
@@ -356,10 +352,12 @@ export function MemberActivityDialog({
                     <p className='text-[15px] leading-snug font-semibold'>
                       {act.description}
                     </p>
+                    <ActivityProgress
+                      target={act.volume}
+                      realization={act.realization}
+                      unitName={act.unit?.name}
+                    />
                     <div className='flex flex-wrap items-center gap-x-5 gap-y-1 pt-0.5'>
-                      <span className='inline-flex items-center gap-1.5 text-xs text-muted-foreground'>
-                        {act.volume} {act.unit?.name}
-                      </span>
                       <span className='inline-flex items-center gap-1.5 text-xs text-muted-foreground'>
                         {act.assignor_team?.name || '-'}
                       </span>
@@ -389,7 +387,9 @@ export function MemberActivityDialog({
                     <TableHead className='min-w-[200px]'>
                       Deskripsi Aktivitas
                     </TableHead>
-                    <TableHead className='text-right'>Volume</TableHead>
+                    <TableHead className='text-right'>Target</TableHead>
+                    <TableHead className='text-right'>Realisasi</TableHead>
+                    <TableHead>Capaian</TableHead>
                     <TableHead>Satuan</TableHead>
                     <TableHead>Pemberi Kerja</TableHead>
                     <TableHead className='text-center'>Bukti Dukung</TableHead>
@@ -417,6 +417,16 @@ export function MemberActivityDialog({
                       </TableCell>
                       <TableCell>{act.description}</TableCell>
                       <TableCell className='text-right'>{act.volume}</TableCell>
+                      <TableCell className='text-right'>
+                        {act.realization ?? 0}
+                      </TableCell>
+                      <TableCell>
+                        <ActivityProgress
+                          target={act.volume}
+                          realization={act.realization}
+                          className='min-w-40'
+                        />
+                      </TableCell>
                       <TableCell>{act.unit?.name || '-'}</TableCell>
                       <TableCell>{act.assignor_team?.name || '-'}</TableCell>
                       <TableCell className='text-center'>

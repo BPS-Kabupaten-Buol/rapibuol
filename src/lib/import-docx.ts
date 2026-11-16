@@ -381,6 +381,7 @@ export function convertParsedToActivityInput(
   start_time: string | null
   end_time: string | null
   volume: number | null
+  realization: number
   unit: number | null
   assignor: number | null
   is_done: boolean
@@ -395,6 +396,7 @@ export function convertParsedToActivityInput(
     start_time: parsed.startTime,
     end_time: parsed.endTime,
     volume: null,
+    realization: 0,
     unit: null,
     assignor: null,
     is_done: false,

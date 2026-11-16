@@ -13,6 +13,8 @@ export type NavigateFn = (opts: {
     | SearchRecord
     | ((prev: SearchRecord) => Partial<SearchRecord> | SearchRecord)
   replace?: boolean
+  state?: true
+  resetScroll?: boolean
 }) => void
 
 type UseTableUrlStateParams = {
@@ -199,6 +201,8 @@ export function useTableUrlState(
     if (pageCount > 0 && pageNum > pageCount) {
       navigate({
         replace: true,
+        state: true,
+        resetScroll: false,
         search: (prev) => ({
           ...(prev as SearchRecord),
           [pageKey]: opts.resetTo === 'last' ? pageCount : undefined,

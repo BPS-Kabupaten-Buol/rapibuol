@@ -1,7 +1,5 @@
 import { type Table } from '@tanstack/react-table'
 import {
-  Clock,
-  Package,
   Users,
   Link2,
   MoreHorizontal,
@@ -28,9 +26,11 @@ import {
 import { type Team } from '@/features/teams/api/teams'
 import { type Unit } from '@/features/units/api/units'
 import { type Activity } from '../data/schema'
+import { formatActivitySchedule } from '../lib/activity-time'
 import { getActivityCalendarUrl } from '../lib/google-calendar-link'
-import { ActivityDoneToggle } from './activity-done-toggle'
 import { useActivities } from './activities-provider'
+import { ActivityDoneToggle } from './activity-done-toggle'
+import { ActivityProgress } from './activity-progress'
 
 interface ActivitiesCardsProps {
   table: Table<Activity>
@@ -168,7 +168,10 @@ export function ActivitiesCards({ table, teams, units }: ActivitiesCardsProps) {
       {rows.map((row, i) => {
         const activity = row.original
         const isDone = activity.is_done
-        const duration = calcDuration(activity.start_time, activity.end_time)
+        const duration =
+          !activity.end_date || activity.end_date <= activity.date
+            ? calcDuration(activity.start_time, activity.end_time)
+            : null
         const unitName = activity.unit
           ? (units.find((u) => u.id === activity.unit)?.name ?? '-')
           : '-'
@@ -209,39 +212,12 @@ export function ActivitiesCards({ table, teams, units }: ActivitiesCardsProps) {
             <div className='flex min-w-0 flex-1 flex-col gap-2'>
               {/* Time + Duration + Status */}
               <div className='flex flex-wrap items-center gap-2'>
-                {/* Date */}
-                <span className='inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'>
-                  <Calendar className='h-3 w-3' />
-                  {new Date(activity.date).toLocaleDateString('id-ID', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
+                <span className='inline-flex max-w-full items-start gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'>
+                  <Calendar className='mt-0.5 h-3 w-3 shrink-0' />
+                  <span className='min-w-0 break-words'>
+                    {formatActivitySchedule(activity)}
+                  </span>
                 </span>
-
-                {/* End Date */}
-                {activity.end_date && (
-                  <span className='inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'>
-                    <Calendar className='h-3 w-3' />
-                    s/d{' '}
-                    {new Date(activity.end_date).toLocaleDateString('id-ID', {
-                      weekday: 'short',
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </span>
-                )}
-
-                {/* Time */}
-                {activity.start_time && (
-                  <span className='inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums'>
-                    <Clock className='h-3 w-3' />
-                    {activity.start_time.slice(0, 5)}
-                    {activity.end_time ? ` – ${activity.end_time.slice(0, 5)}` : ''}
-                  </span>
-                )}
 
                 {duration && (
                   <span className='rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground/70 tabular-nums'>
@@ -267,13 +243,12 @@ export function ActivitiesCards({ table, teams, units }: ActivitiesCardsProps) {
               )}
 
               {/* Metadata */}
+              <ActivityProgress
+                target={activity.volume}
+                realization={activity.realization}
+                unitName={unitName}
+              />
               <div className='flex flex-wrap items-center gap-x-5 gap-y-1 pt-0.5'>
-                {activity.volume !== null && (
-                  <span className='inline-flex items-center gap-1.5 text-xs text-muted-foreground'>
-                    <Package className='h-3.5 w-3.5 text-muted-foreground/50' />
-                    {activity.volume} {unitName}
-                  </span>
-                )}
                 {activity.assignor !== null && (
                   <span className='inline-flex items-center gap-1.5 text-xs text-muted-foreground'>
                     <Users className='h-3.5 w-3.5 text-muted-foreground/50' />

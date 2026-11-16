@@ -1,14 +1,11 @@
 import { useMemo, useState, type DragEvent } from 'react'
-import { format, parseISO } from 'date-fns'
 import { useQuery } from '@tanstack/react-query'
-import { id as localeId } from 'date-fns/locale'
 import {
   ArrowDown,
   ArrowUp,
   CalendarDays,
   CheckCheck,
   ChevronDown,
-  Clock,
   Ellipsis,
   Plus,
 } from 'lucide-react'
@@ -45,10 +42,13 @@ import {
   useActivities,
 } from '@/features/activities/components/activities-provider'
 import { ActivityDoneToggle } from '@/features/activities/components/activity-done-toggle'
+import { ActivityProgress } from '@/features/activities/components/activity-progress'
 import {
   type Activity,
   type ActivityQuadrant,
 } from '@/features/activities/data/schema'
+import { formatActivitySchedule } from '@/features/activities/lib/activity-time'
+import { getUnits } from '@/features/units/api/units'
 import { useUpdateBoardCard } from './hooks/use-update-board-card'
 import { moveBoardCard, parseBoardCardOrder } from './lib/card-order'
 import {
@@ -57,18 +57,9 @@ import {
   type BoardQuadrant,
 } from './lib/group-activities-into-quadrants'
 
-function formatRange(activity: Activity): string {
-  const start = format(parseISO(activity.date), 'd MMM', { locale: localeId })
-
-  if (!activity.end_date) return start
-
-  return `${start} – ${format(parseISO(activity.end_date), 'd MMM', {
-    locale: localeId,
-  })}`
-}
-
 function BoardCard({
   activity,
+  unitName,
   isDragging,
   onDragStart,
   onDragEnd,
@@ -79,6 +70,7 @@ function BoardCard({
   onMoveTo,
 }: {
   activity: Activity
+  unitName?: string
   isDragging: boolean
   onDragStart: (event: DragEvent<HTMLDivElement>) => void
   onDragEnd: () => void
@@ -120,18 +112,12 @@ function BoardCard({
           </p>
 
           <div className='mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground'>
-            <span className='inline-flex items-center gap-1'>
-              <CalendarDays className='h-3 w-3' />
-              {formatRange(activity)}
-            </span>
-
-            {activity.start_time && (
-              <span className='inline-flex items-center gap-1 tabular-nums'>
-                <Clock className='h-3 w-3' />
-                {activity.start_time.slice(0, 5)}
-                {activity.end_time ? ` – ${activity.end_time.slice(0, 5)}` : ''}
+            <span className='inline-flex min-w-0 items-start gap-1'>
+              <CalendarDays className='mt-0.5 h-3 w-3 shrink-0' />
+              <span className='min-w-0 break-words'>
+                {formatActivitySchedule(activity)}
               </span>
-            )}
+            </span>
           </div>
         </button>
 
@@ -171,6 +157,12 @@ function BoardCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <ActivityProgress
+        target={activity.volume}
+        realization={activity.realization}
+        unitName={unitName}
+        className='mt-3'
+      />
     </div>
   )
 }
@@ -199,6 +191,12 @@ function BoardContent() {
   const { data: activities = [], isLoading } = useQuery({
     queryKey: ['activities', user?.id],
     queryFn: () => getActivities(user?.id),
+    enabled: !!user?.id,
+  })
+
+  const { data: units = [] } = useQuery({
+    queryKey: ['units'],
+    queryFn: getUnits,
     enabled: !!user?.id,
   })
 
@@ -276,6 +274,7 @@ function BoardContent() {
       <BoardCard
         key={activity.id}
         activity={activity}
+        unitName={units.find((unit) => unit.id === activity.unit)?.name}
         isDragging={dragging?.id === activity.id}
         disabled={updateCard.isPending}
         onMoveUp={

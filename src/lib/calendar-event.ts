@@ -86,7 +86,8 @@ export function truncate(value: string, max: number): string {
 /**
  * Start/end of the calendar event for one item.
  * Timed events are converted to UTC from the browser's local wall clock;
- * items without a start time become all-day events with an exclusive end date.
+ * Single-date events with one clock last an hour; items without clocks are
+ * all-day events. Date-range clocks use their respective endpoint dates.
  * Returns null when the date cannot be parsed.
  */
 export function getCalendarEventWindow(
@@ -101,8 +102,9 @@ export function getCalendarEventWindow(
 
   const startTime = parseTime(event.startTime)
   const endTime = parseTime(event.endTime)
+  const multiDay = toDayStamp(lastDay) > toDayStamp(startDay)
 
-  if (!startTime) {
+  if (!startTime && !endTime) {
     return {
       kind: 'allDay',
       start: toDayStamp(startDay),
@@ -110,22 +112,26 @@ export function getCalendarEventWindow(
     }
   }
 
+  const startClock = startTime ??
+    (multiDay ? null : endTime) ?? { hours: 0, minutes: 0 }
   const start = new Date(
     startDay.year,
     startDay.month - 1,
     startDay.day,
-    startTime.hours,
-    startTime.minutes
+    startClock.hours,
+    startClock.minutes
   )
   const end = new Date(
     lastDay.year,
     lastDay.month - 1,
     lastDay.day,
-    endTime?.hours ?? startTime.hours,
-    endTime?.minutes ?? startTime.minutes
+    endTime?.hours ?? (multiDay ? 24 : startClock.hours),
+    endTime?.minutes ?? (multiDay ? 0 : startClock.minutes)
   )
 
-  if (end.getTime() <= start.getTime()) {
+  if (!startTime && !multiDay) {
+    start.setTime(end.getTime() - DEFAULT_EVENT_MINUTES * 60 * 1000)
+  } else if ((!endTime && !multiDay) || end.getTime() <= start.getTime()) {
     end.setTime(start.getTime() + DEFAULT_EVENT_MINUTES * 60 * 1000)
   }
 

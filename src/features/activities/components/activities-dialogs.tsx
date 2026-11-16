@@ -42,6 +42,9 @@ export function ActivitiesDialogs() {
     mutationFn: (id: number) => deleteActivity(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['activities'] })
+      queryClient.invalidateQueries({ queryKey: ['tasks_period'] })
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      queryClient.invalidateQueries({ queryKey: ['heatmap'] })
       toast.success('Aktivitas berhasil dihapus')
     },
     onError: () => {
@@ -76,6 +79,13 @@ export function ActivitiesDialogs() {
           // Abaikan hasil simpan yang datang setelah drawer ditutup.
           setDetailActivity((current) =>
             current?.id === activity.id ? { ...current, notes } : current
+          )
+        }}
+        onRealizationSaved={(activity, realization) => {
+          setDetailActivity((current) =>
+            current?.id === activity.id
+              ? { ...current, realization, is_done: activity.is_done }
+              : current
           )
         }}
       />

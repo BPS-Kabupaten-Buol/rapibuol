@@ -8,11 +8,11 @@ import {
   startOfQuarter,
 } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
+import type { Activity } from '@/features/activities/data/schema'
 import {
   isActivityWithinRange,
   type DateRange,
-} from '@/features/activities/lib/activity-date-range'
-import { type Activity } from '@/features/activities/data/schema'
+} from '../../activities/lib/activity-date-range.ts'
 
 export type ReportKind = 'monthly' | 'quarterly'
 
@@ -54,10 +54,7 @@ export function getReportKindLabel(period: ReportPeriod): string {
  * Tanggal untuk kolom rekap. Aktivitas multi-hari ditulis sebagai rentang,
  * misal "9–10 Nov 2026", supaya tidak terbaca sebagai kegiatan satu hari.
  */
-export function formatReportDate(
-  date: string,
-  endDate: string | null
-): string {
+export function formatReportDate(date: string, endDate: string | null): string {
   const start = parseISO(date)
   const startLabel = format(start, 'd MMM yyyy', { locale: localeId })
   if (!endDate) return startLabel
@@ -77,6 +74,7 @@ export function formatReportDate(
 export type ReportVolume = {
   unit: string
   total: number
+  realization: number
 }
 
 export type ReportSummary = {
@@ -100,7 +98,7 @@ function sortRows(a: Activity, b: Activity): number {
 
 /**
  * Menyaring aktivitas yang beririsan dengan periode (kegiatan rentang ikut
- * terhitung) lalu merangkum jumlah dan volume per satuan.
+ * terhitung) lalu merangkum target dan realisasi per satuan.
  */
 export function buildReport(
   activities: Activity[],
@@ -111,13 +109,17 @@ export function buildReport(
     .filter((activity) => isActivityWithinRange(activity, range))
     .sort(sortRows)
 
-  const volumeByUnit = new Map<string, number>()
+  const volumeByUnit = new Map<string, { total: number; realization: number }>()
 
   for (const activity of rows) {
-    if (!activity.volume) continue
+    if (activity.volume == null && !activity.realization) continue
 
     const name = unitName(activity.unit) || 'Tanpa satuan'
-    volumeByUnit.set(name, (volumeByUnit.get(name) ?? 0) + activity.volume)
+    const previous = volumeByUnit.get(name)
+    volumeByUnit.set(name, {
+      total: (previous?.total ?? 0) + (activity.volume ?? 0),
+      realization: (previous?.realization ?? 0) + (activity.realization ?? 0),
+    })
   }
 
   return {
@@ -127,7 +129,7 @@ export function buildReport(
       done: rows.filter((activity) => activity.is_done).length,
       pending: rows.filter((activity) => !activity.is_done).length,
       volumes: Array.from(volumeByUnit.entries())
-        .map(([unit, total]) => ({ unit, total }))
+        .map(([unit, amounts]) => ({ unit, ...amounts }))
         .sort((a, b) => b.total - a.total || a.unit.localeCompare(b.unit)),
     },
   }

@@ -3,7 +3,6 @@ import {
   differenceInCalendarDays,
   format,
   getWeeksInMonth,
-  isSameDay,
   isSameMonth,
   isToday,
   parseISO,
@@ -17,7 +16,6 @@ const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 
 type MonthGridProps = {
   month: Date
-  weekOf?: Date | null
   activities: Activity[]
   activitiesByDay: Map<string, Activity[]>
   onSelectDay: (day: Date) => void
@@ -35,7 +33,6 @@ function barTitle(activity: Activity): string {
 
 export function MonthGrid({
   month,
-  weekOf,
   activities,
   activitiesByDay,
   onSelectDay,
@@ -48,20 +45,9 @@ export function MonthGrid({
     const grid = gridRef.current
     if (!grid) return
     const measure = () => {
-      // Isi kalender boleh memanjang; tinggi minimum tetap mengikuti viewport.
       const rect = grid.getBoundingClientRect()
-      const main = grid.closest('main') ?? grid
-      const card = grid.parentElement ?? grid
-      const inset = grid.closest('[data-slot="sidebar-inset"]') ?? grid
-      const bottomSpace =
-        parseFloat(getComputedStyle(main).paddingBottom) +
-        parseFloat(getComputedStyle(card).borderBottomWidth) +
-        parseFloat(getComputedStyle(inset).marginBottom)
       const width = Math.floor(rect.width)
-      const height = Math.max(
-        0,
-        Math.floor(window.innerHeight - rect.top - window.scrollY - bottomSpace)
-      )
+      const height = Math.max(0, Math.floor(rect.height))
       setSize((previous) =>
         previous.width === width && previous.height === height
           ? previous
@@ -78,11 +64,9 @@ export function MonthGrid({
     }
   }, [])
 
-  const weekCount = weekOf ? 1 : getWeeksInMonth(month, { weekStartsOn: 1 })
+  const weekCount = getWeeksInMonth(month, { weekStartsOn: 1 })
   const layout = getCalendarLayout(size.width, size.height, weekCount)
-  const weeks = buildMonthWeeks(month, activities).filter(
-    (week) => !weekOf || week.days.some((day) => isSameDay(day, weekOf))
-  )
+  const weeks = buildMonthWeeks(month, activities, layout.maxLanes)
   const [draggingId, setDraggingId] = useState<number | null>(null)
   const [hoverKey, setHoverKey] = useState<string | null>(null)
   const draggingActivity = useRef<Activity | null>(null)
@@ -98,7 +82,7 @@ export function MonthGrid({
     <div
       ref={gridRef}
       data-calendar-grid
-      className='flex min-w-0 flex-1 flex-col'
+      className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
     >
       <div
         className='grid shrink-0 grid-cols-7 border-b text-[10px] font-medium text-muted-foreground sm:text-xs'
@@ -111,13 +95,10 @@ export function MonthGrid({
         ))}
       </div>
       <div
-        className='grid flex-1'
+        className='grid min-h-0 flex-1'
         style={{
           gridTemplateRows: weeks
-            .map(
-              (week) =>
-                `${Math.max(layout.rowMinHeight, layout.dayHeaderHeight + (week.laneCount + (week.overflow.length > 0 ? 1 : 0)) * layout.laneHeight + 8)}px`
-            )
+            .map(() => `${layout.rowMinHeight}px`)
             .join(' '),
         }}
       >
@@ -170,7 +151,7 @@ export function MonthGrid({
               <div className='absolute inset-0 grid grid-cols-7'>
                 {week.days.map((day, column) => {
                   const key = format(day, 'yyyy-MM-dd')
-                  const inMonth = weekOf || isSameMonth(day, month)
+                  const inMonth = isSameMonth(day, month)
                   return (
                     <button
                       type='button'
@@ -248,8 +229,8 @@ export function MonthGrid({
                       bar.continuesBefore ? 'rounded-l-none' : 'rounded-l-md',
                       bar.continuesAfter ? 'rounded-r-none' : 'rounded-r-md',
                       bar.activity.is_done
-                        ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300'
-                        : 'bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300',
+                        ? 'bg-emerald-200 text-emerald-950 hover:bg-emerald-300 dark:bg-emerald-800 dark:text-white'
+                        : 'bg-amber-200 text-amber-950 hover:bg-amber-300 dark:bg-amber-800 dark:text-white',
                       draggingId === bar.activity.id && 'opacity-40'
                     )}
                     style={{
@@ -290,15 +271,24 @@ export function MonthGrid({
                         : 'px-1.5 text-[11px]'
                     )}
                     style={{
-                      left: `${(note.col / 7) * 100}%`,
-                      width: `${100 / 7}%`,
+                      left:
+                        layout.maxLanes === 0
+                          ? `calc(${(note.col / 7) * 100}% + 20px)`
+                          : `${(note.col / 7) * 100}%`,
+                      width:
+                        layout.maxLanes === 0
+                          ? `calc(${100 / 7}% - 20px)`
+                          : `${100 / 7}%`,
                       top:
-                        layout.dayHeaderHeight +
-                        week.laneCount * layout.laneHeight,
+                        layout.maxLanes === 0
+                          ? 2
+                          : layout.dayHeaderHeight +
+                            week.laneCount * layout.laneHeight,
                       height: layout.laneHeight,
                     }}
                   >
-                    +{note.count} lagi
+                    +{note.count}
+                    {layout.maxLanes > 0 && ' lagi'}
                   </button>
                 ))}
               </div>

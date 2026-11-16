@@ -20,7 +20,9 @@ export function ReportPreview({
     'Tanggal',
     'Waktu',
     'Uraian Kegiatan',
-    'Volume',
+    'Target',
+    'Realisasi',
+    'Capaian',
     'Satuan',
     'Tim',
     'Bukti Dukung',
@@ -96,7 +98,9 @@ export function ReportPreview({
                   {[
                     ['Tanggal', row.date],
                     ['Waktu', row.time],
-                    ['Volume', row.volume],
+                    ['Target', row.target],
+                    ['Realisasi', row.realization],
+                    ['Capaian', row.achievement],
                     ['Satuan', row.unit],
                     ['Tim', row.team],
                   ].map(([label, value]) => (
@@ -145,7 +149,9 @@ export function ReportPreview({
                       row.date,
                       row.time,
                       row.description,
-                      row.volume,
+                      row.target,
+                      row.realization,
+                      row.achievement,
                       row.unit,
                       row.team,
                       row.link || '-',
@@ -169,9 +175,12 @@ export function ReportPreview({
           </p>
           {input.summary.volumes.length > 0 && (
             <p>
-              Total volume:{' '}
+              Target / realisasi:{' '}
               {input.summary.volumes
-                .map((volume) => `${volume.total} ${volume.unit}`)
+                .map(
+                  (volume) =>
+                    `${volume.total} / ${volume.realization} ${volume.unit}`
+                )
                 .join(', ')}
             </p>
           )}

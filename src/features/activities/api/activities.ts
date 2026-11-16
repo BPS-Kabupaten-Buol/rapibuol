@@ -1,9 +1,11 @@
 import { supabase } from '@/lib/supabase'
 import {
+  activityQuantitiesSchema,
   type CreateActivityInput,
   type Activity,
   type UpdateActivityInput,
 } from '../data/schema'
+import { hasReachedActivityTarget } from '../lib/activity-achievement'
 
 export async function getActivities(userId?: string): Promise<Activity[]> {
   let query = supabase
@@ -29,9 +31,19 @@ export async function getActivities(userId?: string): Promise<Activity[]> {
 export async function createActivity(
   input: CreateActivityInput
 ): Promise<Activity> {
+  const quantities = activityQuantitiesSchema.parse({
+    volume: input.volume,
+    realization: input.realization ?? 0,
+  })
   const { data, error } = await supabase
     .from('activities')
-    .insert(input)
+    .insert({
+      ...input,
+      ...quantities,
+      is_done:
+        input.is_done ||
+        hasReachedActivityTarget(quantities.volume, quantities.realization),
+    })
     .select()
     .single()
 
@@ -43,9 +55,21 @@ export async function updateActivity(
   id: number,
   input: UpdateActivityInput
 ): Promise<Activity> {
+  const quantities = activityQuantitiesSchema.partial().parse(input)
+  const automaticStatus = hasReachedActivityTarget(
+    quantities.volume,
+    quantities.realization
+  )
+    ? { is_done: true }
+    : {}
   const { data, error } = await supabase
     .from('activities')
-    .update({ ...input, updated_at: new Date().toISOString() })
+    .update({
+      ...input,
+      ...quantities,
+      ...automaticStatus,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', id)
     .select()
     .single()

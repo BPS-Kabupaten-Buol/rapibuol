@@ -12,7 +12,6 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/auth-provider'
-import { useLayout } from '@/context/layout-provider'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -44,10 +43,11 @@ import {
   useActivities,
 } from '@/features/activities/components/activities-provider'
 import { ActivityDoneToggle } from '@/features/activities/components/activity-done-toggle'
+import { ActivityProgress } from '@/features/activities/components/activity-progress'
 import { useMoveActivity } from '@/features/activities/hooks/use-move-activity'
 import { formatActivityTime } from '@/features/activities/lib/activity-time'
-import { DayAgenda } from './components/day-agenda'
 import { MonthGrid } from './components/month-grid'
+import { TimeGrid } from './components/time-grid'
 import { groupActivitiesByDay } from './lib/group-activities-by-day'
 
 type CalendarView = 'day' | 'week' | 'month'
@@ -62,7 +62,6 @@ const WEEK_OPTIONS = { weekStartsOn: 1 as const }
 
 function CalendarContent() {
   const { user } = useAuth()
-  const { variant } = useLayout()
   const { setOpen, setDefaultDate, setDefaultQuadrant, setDetailActivity } =
     useActivities()
   const [view, setView] = useState<CalendarView>('month')
@@ -70,7 +69,12 @@ function CalendarContent() {
   const [selectedDay, setSelectedDay] = useState<Date | null>(null)
   const moveActivity = useMoveActivity()
 
-  const { data: activities = [], isLoading } = useQuery({
+  const {
+    data: activities = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['activities', user?.id],
     queryFn: () => getActivities(user?.id),
     enabled: !!user?.id,
@@ -132,11 +136,9 @@ function CalendarContent() {
       </Header>
 
       <Main
+        fixed
         fluid
-        className={cn(
-          'flex min-h-[calc(100dvh-4rem)] min-w-0 flex-1 flex-col gap-2 overflow-visible px-2 py-2 sm:gap-4 sm:px-4 sm:py-4',
-          variant !== 'sidebar' && 'md:min-h-[calc(100dvh-5rem)]'
-        )}
+        className='min-h-0 min-w-0 flex-1 gap-2 overflow-hidden px-2 py-2 sm:gap-4 sm:px-4 sm:py-4'
       >
         <div className='flex shrink-0 flex-wrap items-center justify-between gap-2'>
           <h2 className='text-2xl font-bold tracking-tight max-sm:sr-only'>
@@ -191,7 +193,7 @@ function CalendarContent() {
             </Button>
             <Button
               variant='outline'
-              className='min-h-11 px-3'
+              className='min-h-11 px-2 text-xs sm:px-3 sm:text-sm'
               onClick={() => setAnchor(new Date())}
             >
               Hari Ini
@@ -208,6 +210,17 @@ function CalendarContent() {
           </div>
         </div>
 
+        {isError && (
+          <div
+            role='alert'
+            className='flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm'
+          >
+            Aktivitas kalender gagal dimuat.
+            <Button variant='outline' onClick={() => void refetch()}>
+              Coba lagi
+            </Button>
+          </div>
+        )}
         <Card className='min-h-0 min-w-0 flex-1 gap-0 overflow-hidden py-0'>
           <div className='flex shrink-0 items-center justify-between gap-3 border-b px-3 py-2 sm:px-4'>
             <h3
@@ -227,25 +240,28 @@ function CalendarContent() {
             </Button>
           </div>
 
-          {view === 'day' ? (
-            <div className='min-w-0 flex-1'>
-              <DayAgenda
-                activities={
-                  activitiesByDay.get(format(anchor, 'yyyy-MM-dd')) ?? []
-                }
-                onSelectActivity={setDetailActivity}
-                onCreate={() => openCreate(anchor)}
-              />
-            </div>
+          {view !== 'month' ? (
+            <TimeGrid
+              key={`${view}-${format(anchor, 'yyyy-MM-dd')}`}
+              days={
+                view === 'day'
+                  ? [anchor]
+                  : Array.from({ length: 7 }, (_, index) =>
+                      addDays(weekStart, index)
+                    )
+              }
+              activities={activities}
+              loading={isLoading || isError}
+              onSelectDay={setSelectedDay}
+              onSelectActivity={setDetailActivity}
+              onMoveActivity={(activity, deltaDays) =>
+                moveActivity.mutate({ activity, deltaDays })
+              }
+            />
           ) : (
             <MonthGrid
-              key={
-                view === 'month'
-                  ? format(anchor, 'yyyy-MM')
-                  : format(weekStart, 'yyyy-MM-dd')
-              }
+              key={format(anchor, 'yyyy-MM')}
               month={startOfMonth(anchor)}
-              weekOf={view === 'week' ? weekStart : null}
               activities={activities}
               activitiesByDay={activitiesByDay}
               onSelectDay={setSelectedDay}
@@ -332,6 +348,11 @@ function CalendarContent() {
                           )}
                         </p>
                       )}
+                      <ActivityProgress
+                        target={activity.volume}
+                        realization={activity.realization}
+                        className='mt-2'
+                      />
                     </button>
                   </li>
                 ))}

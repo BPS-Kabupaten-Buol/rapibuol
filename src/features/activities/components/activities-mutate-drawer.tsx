@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { z } from 'zod'
 import { format } from 'date-fns'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
@@ -33,8 +33,15 @@ import { SelectDropdown } from '@/components/select-dropdown'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
 import { createActivity, updateActivity } from '../api/activities'
-import { type Activity, type ActivityQuadrant } from '../data/schema'
+import {
+  activityQuantitiesSchema,
+  type Activity,
+  type ActivityQuadrant,
+} from '../data/schema'
+import { hasReachedActivityTarget } from '../lib/activity-achievement'
 import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
+import { ActivityProgress } from './activity-progress'
+import { RealizationInput } from './realization-input'
 
 type ActivityMutateDrawerProps = {
   open: boolean
@@ -54,7 +61,7 @@ const formSchema = z.object({
   end_date: z.date().optional(),
   start_time: z.string().optional(),
   end_time: z.string().optional(),
-  volume: z.number().min(0, 'Volume minimal 0').nullable().optional(),
+  ...activityQuantitiesSchema.shape,
   unit: z.number().min(1, 'Silakan pilih satuan.').nullable().optional(),
   assignor: z.number().nullable().optional(),
   is_done: z.boolean(),
@@ -121,9 +128,12 @@ export function ActivitiesMutateDrawer({
         start_time: newActivity.start_time,
         end_time: newActivity.end_time,
         volume: newActivity.volume,
+        realization: newActivity.realization ?? 0,
         unit: newActivity.unit,
         assignor: newActivity.assignor,
-        is_done: newActivity.is_done,
+        is_done:
+          newActivity.is_done ||
+          hasReachedActivityTarget(newActivity.volume, newActivity.realization),
         user_id: newActivity.user_id,
         link_bukti_dukung: newActivity.link_bukti_dukung,
         coordinates: newActivity.coordinates,
@@ -156,7 +166,7 @@ export function ActivitiesMutateDrawer({
             return {
               ...old,
               totalVolume: (old.totalVolume ?? 0) + (newActivity.volume ?? 0),
-              pendingCount: newActivity.is_done
+              pendingCount: optimisticActivity.is_done
                 ? old.pendingCount
                 : (old.pendingCount ?? 0) + 1,
             }
@@ -183,17 +193,22 @@ export function ActivitiesMutateDrawer({
         queryClient.setQueryData(['stats', user.id], context.previousStats)
       }
       toast.error(
-        isMissingColumn(err, 'quadrant')
+        isMissingColumn(err, 'realization')
           ? missingColumnHint(
-              'quadrant',
-              'docs/migrations/2026-11-10-activity-quadrant.sql'
+              'realization',
+              'docs/migrations/2026-11-16-activity-realization.sql'
             )
-          : isMissingColumn(err, 'notes')
+          : isMissingColumn(err, 'quadrant')
             ? missingColumnHint(
-                'notes',
-                'docs/migrations/2026-11-12-activity-notes.sql'
+                'quadrant',
+                'docs/migrations/2026-11-10-activity-quadrant.sql'
               )
-            : 'Gagal membuat aktivitas'
+            : isMissingColumn(err, 'notes')
+              ? missingColumnHint(
+                  'notes',
+                  'docs/migrations/2026-11-12-activity-notes.sql'
+                )
+              : 'Gagal membuat aktivitas'
       )
     },
     onSettled: () => {
@@ -201,6 +216,8 @@ export function ActivitiesMutateDrawer({
       queryClient.invalidateQueries({ queryKey: ['stats'] })
       queryClient.invalidateQueries({ queryKey: ['heatmap'] })
       queryClient.invalidateQueries({ queryKey: ['tasks_today'] })
+      queryClient.invalidateQueries({ queryKey: ['tasks_period'] })
+      queryClient.invalidateQueries({ queryKey: ['member-activities-full'] })
     },
     onSuccess: () => {
       toast.success('Aktivitas berhasil dibuat')
@@ -217,16 +234,25 @@ export function ActivitiesMutateDrawer({
     }) => updateActivity(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['activities'] })
+      queryClient.invalidateQueries({ queryKey: ['tasks_period'] })
+      queryClient.invalidateQueries({ queryKey: ['tasks_today'] })
+      queryClient.invalidateQueries({ queryKey: ['member-activities-full'] })
       toast.success('Aktivitas berhasil diperbarui')
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
     },
     onError: (err) => {
       toast.error(
-        isMissingColumn(err, 'notes')
+        isMissingColumn(err, 'realization')
           ? missingColumnHint(
-              'notes',
-              'docs/migrations/2026-11-12-activity-notes.sql'
+              'realization',
+              'docs/migrations/2026-11-16-activity-realization.sql'
             )
-          : 'Gagal memperbarui aktivitas'
+          : isMissingColumn(err, 'notes')
+            ? missingColumnHint(
+                'notes',
+                'docs/migrations/2026-11-12-activity-notes.sql'
+              )
+            : 'Gagal memperbarui aktivitas'
       )
     },
   })
@@ -241,6 +267,7 @@ export function ActivitiesMutateDrawer({
           start_time: source.start_time ?? '',
           end_time: source.end_time ?? '',
           volume: source.volume ?? null,
+          realization: isUpdate ? (source.realization ?? 0) : 0,
           unit: source.unit ?? null,
           assignor: source.assignor ?? null,
           // Salinan selalu mulai dari belum selesai.
@@ -256,6 +283,7 @@ export function ActivitiesMutateDrawer({
           start_time: '',
           end_time: '',
           volume: null,
+          realization: 0,
           unit: null,
           assignor: null,
           is_done: false,
@@ -264,6 +292,20 @@ export function ActivitiesMutateDrawer({
           notes: '',
         },
   })
+
+  const [target, realization] = useWatch({
+    control: form.control,
+    name: ['volume', 'realization'],
+  })
+
+  useEffect(() => {
+    if (
+      hasReachedActivityTarget(target, realization) &&
+      !form.getValues('is_done')
+    ) {
+      form.setValue('is_done', true, { shouldDirty: true })
+    }
+  }, [target, realization, form])
 
   const onSubmit = (data: ActivityForm) => {
     if (!user) {
@@ -277,27 +319,42 @@ export function ActivitiesMutateDrawer({
       end_date: data.end_date ? format(data.end_date, 'yyyy-MM-dd') : null,
       start_time: data.start_time || null,
       end_time: data.end_time || null,
-      volume: data.volume || null,
+      volume: data.volume ?? null,
+      realization: data.realization,
       unit: data.unit || null,
       assignor: data.assignor || null,
       link_bukti_dukung: data.link_bukti_dukung || null,
       coordinates: data.coordinates || null,
       notes: data.notes?.trim() || null,
-      is_done: data.is_done,
+      is_done:
+        data.is_done || hasReachedActivityTarget(data.volume, data.realization),
       user_id: user.id,
     }
 
     if (isUpdate && currentRow) {
-      updateMutation.mutate({ id: currentRow.id, data: payload })
+      updateMutation.mutate(
+        { id: currentRow.id, data: payload },
+        {
+          onSuccess: () => {
+            onOpenChange(false)
+            form.reset()
+          },
+        }
+      )
     } else {
-      createMutation.mutate({
-        ...payload,
-        quadrant: defaultQuadrant ?? duplicateFrom?.quadrant ?? null,
-      })
+      createMutation.mutate(
+        {
+          ...payload,
+          quadrant: defaultQuadrant ?? duplicateFrom?.quadrant ?? null,
+        },
+        {
+          onSuccess: () => {
+            onOpenChange(false)
+            form.reset()
+          },
+        }
+      )
     }
-
-    onOpenChange(false)
-    form.reset()
   }
 
   useEffect(() => {
@@ -422,10 +479,12 @@ export function ActivitiesMutateDrawer({
               name='volume'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Volume (Opsional)</FormLabel>
+                  <FormLabel>Target (Opsional)</FormLabel>
                   <FormControl>
                     <Input
                       type='number'
+                      min={0}
+                      step='any'
                       {...field}
                       value={field.value ?? ''}
                       onChange={(e) =>
@@ -439,6 +498,30 @@ export function ActivitiesMutateDrawer({
                 </FormItem>
               )}
             />
+
+            {target != null && (
+              <>
+                <FormField
+                  control={form.control}
+                  name='realization'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Realisasi</FormLabel>
+                      <FormControl>
+                        <RealizationInput
+                          {...field}
+                          onValueChange={(value) =>
+                            field.onChange(value === '' ? 0 : Number(value))
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <ActivityProgress target={target} realization={realization} />
+              </>
+            )}
 
             <FormField
               control={form.control}
@@ -542,6 +625,7 @@ export function ActivitiesMutateDrawer({
                   <FormControl>
                     <Checkbox
                       checked={field.value}
+                      disabled={hasReachedActivityTarget(target, realization)}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>

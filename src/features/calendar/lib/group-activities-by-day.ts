@@ -1,5 +1,5 @@
 import { addDays, format, isAfter, parseISO } from 'date-fns'
-import { type Activity } from '@/features/activities/data/schema'
+import type { Activity } from '@/features/activities/data/schema'
 
 /** Guards against a bad end_date stretching one activity across years. */
 const MAX_RANGE_DAYS = 62

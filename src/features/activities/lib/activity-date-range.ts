@@ -8,7 +8,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { type Activity } from '../data/schema'
+import type { Activity } from '../data/schema'
 
 export type DatePreset = 'today' | 'week' | 'month'
 

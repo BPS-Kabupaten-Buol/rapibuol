@@ -59,6 +59,7 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
+  scrollRestoration: ({ location }) => !location.state.activityDrawer,
 })
 
 // Register the router instance for type safety

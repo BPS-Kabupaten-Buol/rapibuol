@@ -14,7 +14,9 @@ const report: ReportDocInput = {
       date: '14 November 2026',
       time: '08:00–09:00',
       description: 'Verifikasi data café & hasil kegiatan',
-      volume: '12',
+      target: '12',
+      realization: '9',
+      achievement: '75%',
       unit: 'Dokumen',
       team: 'Tim uji',
       link: 'https://example.com/bukti?id=1&jenis=data',
@@ -25,7 +27,7 @@ const report: ReportDocInput = {
     total: 1,
     done: 1,
     pending: 0,
-    volumes: [{ unit: 'Dokumen', total: 12 }],
+    volumes: [{ unit: 'Dokumen', total: 12, realization: 9 }],
   },
 }
 
@@ -41,10 +43,14 @@ test('exported report reopens with identity, rows, summary, and merged headings'
   assert.equal(sheet.A1.v, 'REKAPITULASI KEGIATAN PEGAWAI')
   assert.equal(sheet.B4.v, report.employeeName)
   assert.equal(sheet.D9.v, report.rows[0].description)
-  assert.equal(sheet.H9.v, report.rows[0].link)
+  assert.equal(sheet.E9.v, '12')
+  assert.equal(sheet.F9.v, '9')
+  assert.equal(sheet.G9.v, '75%')
+  assert.equal(sheet.J9.v, report.rows[0].link)
   assert.equal(sheet.B11.v, 1)
   assert.equal(sheet.D11.v, 1)
   assert.equal(sheet.B12.v, 12)
+  assert.equal(sheet.E12.v, 9)
   assert.equal(sheet['!merges']?.length, 2)
 })
 

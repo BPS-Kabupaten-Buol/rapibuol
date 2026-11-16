@@ -5,6 +5,7 @@ import {
   endOfWeek,
   isAfter,
   parseISO,
+  startOfDay,
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
@@ -16,7 +17,7 @@ const WEEK_STARTS_ON = 1
 const MAX_RANGE_DAYS = 62
 
 /** Jumlah baris event yang muat dalam satu minggu sebelum diringkas jadi "+N". */
-export const MAX_LANES = 4
+export const MAX_LANES = 2
 
 export type WeekBar = {
   activity: Activity
@@ -94,15 +95,31 @@ export function buildMonthWeeks(
     weekStartsOn: WEEK_STARTS_ON,
   })
 
-  const spans = activitySpans(activities)
-  const weeks: CalendarWeek[] = []
+  const weekDays: Date[][] = []
 
   for (
     let weekStart = gridStart;
     !isAfter(weekStart, gridEnd);
     weekStart = addDays(weekStart, 7)
   ) {
-    const weekEnd = addDays(weekStart, 6)
+    weekDays.push(
+      Array.from({ length: 7 }, (_, index) => addDays(weekStart, index))
+    )
+  }
+  return buildCalendarWeeks(weekDays, activities, maxLanes)
+}
+
+export function buildCalendarWeeks(
+  weekDays: Date[][],
+  activities: Activity[],
+  maxLanes = MAX_LANES
+): CalendarWeek[] {
+  const spans = activitySpans(activities)
+  const weeks: CalendarWeek[] = []
+  for (const days of weekDays) {
+    if (!days.length) continue
+    const weekStart = startOfDay(days[0])
+    const weekEnd = startOfDay(days[days.length - 1])
 
     const candidates = spans
       .filter(
@@ -111,7 +128,10 @@ export function buildMonthWeeks(
       .map((span) => ({
         span,
         startCol: Math.max(0, differenceInCalendarDays(span.start, weekStart)),
-        endCol: Math.min(6, differenceInCalendarDays(span.end, weekStart)),
+        endCol: Math.min(
+          days.length - 1,
+          differenceInCalendarDays(span.end, weekStart)
+        ),
         continuesBefore: isAfter(weekStart, span.start),
         continuesAfter: isAfter(span.end, weekEnd),
       }))
@@ -170,7 +190,7 @@ export function buildMonthWeeks(
     }
 
     weeks.push({
-      days: Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
+      days,
       bars,
       overflow: Array.from(overflow.entries())
         .map(([col, count]) => ({ col, count }))

@@ -7,8 +7,10 @@ Supabase.
 ## Fitur Utama
 
 - Dashboard personal, tim, dan satker sesuai peran pengguna.
-- Pencatatan aktivitas dengan rentang tanggal, jam, volume, unit, status,
+- Pencatatan aktivitas dengan rentang tanggal, jam, target, realisasi, unit, status,
   catatan, dan bukti.
+- Progress bar capaian aktivitas berdasarkan realisasi / target, termasuk capaian
+  di atas 100%.
 - Kalender harian, mingguan, dan bulanan dengan pemindahan aktivitas.
 - Board prioritas berbasis kuadran Eisenhower.
 - Pengelolaan tim, anggota, pengguna, dan peran.
@@ -114,6 +116,28 @@ rahasia server di dalamnya.
 
 ### Build Production
 
+Sebelum menggunakan realisasi aktivitas, jalankan
+[`2026-11-16-activity-realization.sql`](./docs/migrations/2026-11-16-activity-realization.sql)
+di Supabase SQL Editor. Nilai `volume` lama tetap menjadi target; kolom database
+tersebut dipertahankan untuk kompatibilitas dan memakai tipe numeric agar target
+pecahan dapat disimpan. Realisasi awal 0. Jalankan juga
+[`2026-11-16-activity-completion-trigger.sql`](./docs/migrations/2026-11-16-activity-completion-trigger.sql)
+agar realisasi yang mencapai atau melebihi target positif otomatis menandai
+aktivitas selesai, termasuk perubahan langsung di database. Penurunan realisasi
+tidak otomatis membatalkan status selesai. Target kosong atau 0 tidak memiliki
+persentase capaian. Ringkasan laporan menjumlahkan target/realisasi per satuan,
+tanpa mencampur satuan yang berbeda.
+
+Realisasi bisa diketik atau diubah dengan tombol −/+ langsung di drawer detail.
+Editor realisasi hanya muncul setelah target diisi, baik di formulir maupun
+drawer detail. Mengosongkan target tidak menghapus realisasi yang sudah tersimpan.
+Perubahan tersimpan otomatis setelah jeda 800 ms, saat input ditinggalkan,
+atau saat drawer ditutup. Progress bar disembunyikan jika target kosong atau 0.
+Di card, seluruh ringkasan capaian juga disembunyikan jika target kosong atau 0.
+Warna capaian: kuning <50%, hijau muda 50–<100%, dan hijau mulai 100%.
+Persentase di atas 100% tetap ditampilkan,
+sedangkan panjang bar dibatasi 100%.
+
 ```bash
 pnpm build
 ```
@@ -141,6 +165,34 @@ pada tampilan dan tema yang relevan.
 Kartu Board dapat diseret ke posisi di atas/bawah kartu lain atau ke kolom lain.
 Menu titik tiga menyediakan tindakan yang sama untuk keyboard dan layar sentuh.
 Urutan kartu diingat per akun di browser ini; kolom aktivitas disimpan di Supabase.
+
+Kalender minggu dan hari memakai grid jam 00:00–24:00. Pada rentang tanggal, jam
+mulai melekat pada tanggal awal dan jam selesai pada tanggal akhir. Untuk
+aktivitas satu tanggal, jam mulai saja menghasilkan blok satu jam setelahnya;
+jam selesai saja menghasilkan blok satu jam sebelumnya.
+Blok yang melewati tengah malam diteruskan ke hari sebelahnya. Durasi bawaan ini
+tidak mengisi atau mengubah jam yang disimpan. Di drawer dan kartu aktivitas,
+tanggal dan jam ditampilkan bersama: `Senin, 16 Nov 2026 · 08:00–09:00` untuk
+satu tanggal, atau `16 Nov 2026, 08:00 – 18 Nov 2026, 17:00` untuk rentang.
+Aktivitas tanpa jam atau rentang jam tidak valid tampil di bagian atas.
+Semua aktivitas lintas tanggal, dengan satu jam, kedua jam, atau tanpa jam,
+hanya tampil sebagai satu bar menyambung di bagian sticky atas, membentang dari
+tanggal awal sampai akhir yang terlihat. Bar tetap berada di lajur yang sama;
+ujung rata menandakan rentang berlanjut di luar tampilan. Labelnya
+menampilkan tanggal dan jam awal/akhir yang diisi, misalnya
+`16 Nov 08:00 – 18 Nov 17:00`. Daftar atas maksimal dua aktivitas per tanggal,
+diikuti `+n lagi`. Aktivitas bertumpuk pada grid jam dibagi ke kolom sejajar.
+Kalender dibatasi tinggi layar. Bagian jam pada tampilan
+minggu/hari bergulir sendiri dan mula-mula fokus dekat jam sekarang; tanggal dan
+aktivitas tanpa jam tetap sticky di atas. Tampilan bulan menampilkan maksimal
+dua aktivitas, lalu `+n lagi` pada baris ketiga. Pada tinggi layar yang sangat
+sempit, label dikurangi agar seluruh minggu tetap muat. Membuka drawer tidak
+mengatur ulang scroll kalender.
+Autosave catatan dan realisasi mempertahankan drawer detail serta halaman tabel;
+drawer ditutup lewat tombol tutup, Escape, Back, atau navigasi ke halaman lain.
+Klik baris tugas atau tombol deskripsinya di Dashboard Saya untuk membuka drawer
+aktivitas yang sama. Ringkasan capaian memakai format `4 / 10 Dokumen` disertai
+persentase dan progress bar.
 
 ## Dokumentasi
 

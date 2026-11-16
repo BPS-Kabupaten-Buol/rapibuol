@@ -6,14 +6,16 @@ const HEADERS = [
   'Tanggal',
   'Waktu',
   'Uraian Kegiatan',
-  'Volume',
+  'Target',
+  'Realisasi',
+  'Capaian',
   'Satuan',
   'Tim',
   'Bukti Dukung',
   'Status',
 ]
 
-const COLUMN_WIDTHS = [6, 14, 10, 42, 8, 12, 16, 46, 10]
+const COLUMN_WIDTHS = [6, 14, 10, 42, 10, 10, 10, 12, 16, 46, 10]
 
 /** Isi lembar kerja rekap dalam bentuk baris-kolom (tanpa format). */
 export function buildReportAoa(
@@ -39,7 +41,9 @@ export function buildReportAoa(
         row.date,
         row.time,
         row.description,
-        row.volume,
+        row.target,
+        row.realization,
+        row.achievement,
         row.unit,
         row.team,
         row.link || '-',
@@ -59,7 +63,13 @@ export function buildReportAoa(
   ])
 
   for (const volume of input.summary.volumes) {
-    rows.push(['Total volume', volume.total, volume.unit])
+    rows.push([
+      'Total target',
+      volume.total,
+      volume.unit,
+      'Total realisasi',
+      volume.realization,
+    ])
   }
 
   return rows

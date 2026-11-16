@@ -1,11 +1,16 @@
-import { PdfBuilder, type PdfAlign } from '@/lib/pdf'
-import { REPORT_COLUMN_WEIGHTS, type ReportDocInput } from './build-report-docx'
+import { PdfBuilder, type PdfAlign } from '../../../lib/pdf.ts'
+import {
+  REPORT_COLUMN_WEIGHTS,
+  type ReportDocInput,
+} from './build-report-docx.ts'
 
 const PDF_ALIGNMENTS: PdfAlign[] = [
   'center',
   'center',
   'center',
   'left',
+  'right',
+  'right',
   'right',
   'left',
   'left',
@@ -18,7 +23,9 @@ const TABLE_HEADERS = [
   'Tanggal',
   'Waktu',
   'Uraian Kegiatan',
-  'Volume',
+  'Target',
+  'Realisasi',
+  'Capaian',
   'Satuan',
   'Tim',
   'Bukti Dukung',
@@ -63,7 +70,9 @@ export function buildReportPdf(input: ReportDocInput): Blob {
         row.date,
         row.time,
         row.description,
-        row.volume,
+        row.target,
+        row.realization,
+        row.achievement,
         row.unit,
         row.team,
         row.link || '-',
@@ -89,8 +98,10 @@ export function buildReportPdf(input: ReportDocInput): Blob {
 
   if (input.summary.volumes.length > 0) {
     pdf.text(
-      `Total volume: ${input.summary.volumes
-        .map((volume) => `${volume.total} ${volume.unit}`)
+      `Target / realisasi: ${input.summary.volumes
+        .map(
+          (volume) => `${volume.total} / ${volume.realization} ${volume.unit}`
+        )
         .join(', ')}`,
       { size: 10, gapAfter: 1 }
     )

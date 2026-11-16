@@ -44,6 +44,8 @@ export function useToggleActivityDone() {
 
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['activities'] })
+      queryClient.invalidateQueries({ queryKey: ['tasks_period'] })
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
     },
   })
 }

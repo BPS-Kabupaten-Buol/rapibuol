@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
+import { useQueryClient } from '@tanstack/react-query'
 import { id as localeId } from 'date-fns/locale'
 import { AlertCircle, Check, CloudDownload, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -183,6 +183,7 @@ export function GoogleTasksImportDialog({
         start_time: null,
         end_time: null,
         volume: null,
+        realization: 0,
         unit: null,
         assignor: null,
         is_done: row.isDone,
@@ -270,8 +271,7 @@ export function GoogleTasksImportDialog({
                   <p>
                     Buat OAuth client tipe “Web application” di Google Cloud
                     Console, aktifkan Google Tasks API, dan daftarkan origin
-                    aplikasi ini. Panduan lengkap ada di
-                    docs/GOOGLE-TASKS.md.
+                    aplikasi ini. Panduan lengkap ada di docs/GOOGLE-TASKS.md.
                   </p>
                 </div>
               ) : (
@@ -417,10 +417,7 @@ export function GoogleTasksImportDialog({
                           </TableCell>
                           <TableCell>
                             {row.isDone ? (
-                              <Badge
-                                variant='default'
-                                className='bg-green-500'
-                              >
+                              <Badge variant='default' className='bg-green-500'>
                                 Selesai
                               </Badge>
                             ) : (

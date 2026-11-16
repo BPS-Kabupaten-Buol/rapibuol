@@ -4,7 +4,6 @@ import {
   type LucideIcon,
   CalendarDays,
   CalendarPlus,
-  Clock,
   Copy,
   ExternalLink,
   MapPin,
@@ -31,10 +30,14 @@ import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
 import { updateActivity } from '../api/activities'
 import { type Activity } from '../data/schema'
-import { formatActivityTime } from '../lib/activity-time'
+import { formatActivitySchedule } from '../lib/activity-time'
 import { getActivityCalendarUrl } from '../lib/google-calendar-link'
 import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
 import { ActivityDoneToggle } from './activity-done-toggle'
+import {
+  RealizationEditor,
+  type RealizationEditorHandle,
+} from './realization-editor'
 
 type ActivityDetailDrawerProps = {
   open: boolean
@@ -45,18 +48,7 @@ type ActivityDetailDrawerProps = {
   onDuplicate: (activity: Activity) => void
   /** Dipanggil setelah catatan tersimpan, supaya salinan di drawer ikut segar. */
   onNotesSaved: (activity: Activity, notes: string | null) => void
-}
-
-function formatDateLabel(value: string): string {
-  const [year, month, day] = value.split('-').map(Number)
-  if (!year || !month || !day) return value
-
-  return new Date(year, month - 1, day).toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  onRealizationSaved: (activity: Activity, realization: number) => void
 }
 
 function DetailRow({
@@ -102,13 +94,13 @@ function NotesEditor({
       savedRef.current = updated.notes ?? ''
       onSaved(updated, updated.notes ?? null)
       // Cukup tempel di cache: catatan tidak memengaruhi urutan atau rekap.
-      queryClient.setQueriesData<Activity[]>(
-        { queryKey: ['activities'] },
-        (list) =>
+      for (const key of ['activities', 'tasks_period']) {
+        queryClient.setQueriesData<Activity[]>({ queryKey: [key] }, (list) =>
           list?.map((item) =>
             item.id === updated.id ? { ...item, notes: updated.notes } : item
           )
-      )
+        )
+      }
     },
     onError: (error) => {
       toast.error(
@@ -174,7 +166,9 @@ export function ActivityDetailDrawer({
   onDelete,
   onDuplicate,
   onNotesSaved,
+  onRealizationSaved,
 }: ActivityDetailDrawerProps) {
+  const realizationRef = useRef<RealizationEditorHandle>(null)
   const { data: teams = [] } = useQuery({
     queryKey: ['teams', 'options'],
     queryFn: getTeams,
@@ -191,9 +185,6 @@ export function ActivityDetailDrawer({
     units.find((unit) => unit.id === activity?.unit)?.name ?? null
   const teamName =
     teams.find((team) => team.id === activity?.assignor)?.name ?? null
-  const time = activity
-    ? formatActivityTime(activity.start_time, activity.end_time)
-    : null
   const calendarUrl = activity
     ? getActivityCalendarUrl(activity, { unitName, teamName })
     : null
@@ -247,13 +238,8 @@ export function ActivityDetailDrawer({
               </Button>
             </div>
 
-            <DetailRow icon={CalendarDays} label='Tanggal'>
-              {formatDateLabel(activity.date)}
-              {activity.end_date && (
-                <span className='block text-muted-foreground'>
-                  sampai {formatDateLabel(activity.end_date)}
-                </span>
-              )}
+            <DetailRow icon={CalendarDays} label='Jadwal'>
+              {formatActivitySchedule(activity)}
             </DetailRow>
 
             <DetailRow icon={StickyNote} label='Catatan'>
@@ -264,16 +250,15 @@ export function ActivityDetailDrawer({
               />
             </DetailRow>
 
-            {time && (
-              <DetailRow icon={Clock} label='Jam'>
-                {time}
-              </DetailRow>
-            )}
-
-            {activity.volume !== null && (
-              <DetailRow icon={Package} label='Volume'>
-                {activity.volume}
-                {unitName ? ` ${unitName}` : ''}
+            {activity.volume != null && (
+              <DetailRow icon={Package} label='Capaian'>
+                <RealizationEditor
+                  key={activity.id}
+                  ref={realizationRef}
+                  activity={activity}
+                  unitName={unitName}
+                  onSaved={onRealizationSaved}
+                />
               </DetailRow>
             )}
 
@@ -329,7 +314,18 @@ export function ActivityDetailDrawer({
             <Button
               className='gap-1'
               disabled={!activity}
-              onClick={() => activity && onEdit(activity)}
+              onClick={async () => {
+                if (!activity) return
+                try {
+                  const realization = await realizationRef.current?.flush()
+                  onEdit({
+                    ...activity,
+                    realization: realization ?? activity.realization,
+                  })
+                } catch {
+                  /* Pesan gagal ditampilkan oleh editor; draft tetap terbuka. */
+                }
+              }}
             >
               <Pencil className='h-4 w-4' />
               Ubah Aktivitas

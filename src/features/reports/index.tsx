@@ -22,6 +22,10 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { getActivities } from '@/features/activities/api/activities'
+import {
+  formatAchievement,
+  getActivityAchievement,
+} from '@/features/activities/lib/activity-achievement'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
 import { ReportPreview } from './components/report-preview'
@@ -143,7 +147,11 @@ export function ReportsPage() {
         ? `${activity.start_time.slice(0, 5)}${activity.end_time ? `-${activity.end_time.slice(0, 5)}` : ''}`
         : '-',
       description: activity.description,
-      volume: activity.volume === null ? '-' : String(activity.volume),
+      target: activity.volume === null ? '-' : String(activity.volume),
+      realization: String(activity.realization ?? 0),
+      achievement: formatAchievement(
+        getActivityAchievement(activity.volume, activity.realization)
+      ),
       unit: units.find((unit) => unit.id === activity.unit)?.name ?? '-',
       team: teams.find((team) => team.id === activity.assignor)?.name ?? '-',
       link: activity.link_bukti_dukung ?? '',

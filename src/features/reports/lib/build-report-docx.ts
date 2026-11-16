@@ -1,10 +1,12 @@
-import { CONTENT_WIDTH, DocxBuilder, type DocxCell } from '@/lib/docx'
+import { CONTENT_WIDTH, DocxBuilder, type DocxCell } from '../../../lib/docx.ts'
 
 export type ReportDocRow = {
   date: string
   time: string
   description: string
-  volume: string
+  target: string
+  realization: string
+  achievement: string
   unit: string
   team: string
   link: string
@@ -21,12 +23,12 @@ export type ReportDocInput = {
     total: number
     done: number
     pending: number
-    volumes: Array<{ unit: string; total: number }>
+    volumes: Array<{ unit: string; total: number; realization: number }>
   }
 }
 
 /** Bobot kolom yang sama untuk pratinjau, PDF, dan DOCX. */
-export const REPORT_COLUMN_WEIGHTS = [4, 12, 10, 25, 8, 8, 10, 15, 8]
+export const REPORT_COLUMN_WEIGHTS = [3, 10, 8, 21, 6, 6, 7, 7, 9, 15, 8]
 const IDENTITY_WIDTHS = [900, 4500, 1000, 3238]
 const SIGNATURE_WIDTHS = [
   Math.floor(CONTENT_WIDTH / 2),
@@ -38,7 +40,9 @@ const TABLE_HEADERS = [
   'Tanggal',
   'Waktu',
   'Uraian Kegiatan',
-  'Volume',
+  'Target',
+  'Realisasi',
+  'Capaian',
   'Satuan',
   'Tim',
   'Bukti Dukung',
@@ -62,7 +66,9 @@ function bodyCells(row: ReportDocRow, index: number): DocxCell[] {
     { text: row.date, align: 'center' },
     { text: row.time, align: 'center' },
     { text: row.description, size: 20 },
-    { text: row.volume, align: 'right' },
+    { text: row.target, align: 'right' },
+    { text: row.realization, align: 'right' },
+    { text: row.achievement, align: 'right' },
     { text: row.unit },
     { text: row.team },
     { text: row.link ? breakableLink(row.link) : '-', size: 16 },
@@ -131,8 +137,10 @@ export function buildReportDocx(input: ReportDocInput): Blob {
 
   if (input.summary.volumes.length > 0) {
     builder.paragraph(
-      `Total volume: ${input.summary.volumes
-        .map((volume) => `${volume.total} ${volume.unit}`)
+      `Target / realisasi: ${input.summary.volumes
+        .map(
+          (volume) => `${volume.total} / ${volume.realization} ${volume.unit}`
+        )
         .join(', ')}`,
       { size: 22, spaceAfter: 40 }
     )

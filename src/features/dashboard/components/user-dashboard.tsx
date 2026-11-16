@@ -14,7 +14,14 @@ import { Activity, Target } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import {
   Select,
   SelectContent,
@@ -31,22 +38,33 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useActivities } from '@/features/activities/components/activities-provider'
+import { ActivityProgress } from '@/features/activities/components/activity-progress'
+import { type Activity as ActivityRecord } from '@/features/activities/data/schema'
 import { buildActivityOverlapOr } from '@/features/activities/lib/activity-date-range'
+import { formatActivitySchedule } from '@/features/activities/lib/activity-time'
 import { countActivitiesPerDay } from '@/features/activities/lib/count-activities-per-day'
 import { ActivityHeatmap } from './activity-heatmap'
 
-const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTH_NAMES = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+]
 
 type Period = 'today' | 'week' | 'month' | 'custom-month'
 
-type PeriodTask = {
-  id: number
-  description: string
-  start_time: string | null
-  end_time: string | null
-  volume: number | null
-  is_done: boolean
-  unit: { name: string } | null
+type PeriodTask = ActivityRecord & {
+  unit_info: { name: string } | null
 }
 
 function getInitials(name?: string | null): string {
@@ -61,9 +79,12 @@ function getInitials(name?: string | null): string {
 }
 
 export default function UserDashboard({ userId }: { userId: string }) {
+  const { setDetailActivity } = useActivities()
   const currentYear = new Date().getFullYear()
   const [period, setPeriod] = useState<Period>('today')
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth())
+  const [selectedMonth, setSelectedMonth] = useState<number>(
+    new Date().getMonth()
+  )
   const [selectedYear, setSelectedYear] = useState<number>(currentYear)
   // 1. Fetch Profile & Role
   const { data: profile, isLoading: isLoadingProfile } = useQuery({
@@ -173,7 +194,12 @@ export default function UserDashboard({ userId }: { userId: string }) {
   )
 
   // 4. Fetch Tasks based on period
-  const { data: periodTasks, isLoading: isLoadingTasks } = useQuery({
+  const {
+    data: periodTasks,
+    isLoading: isLoadingTasks,
+    isError: isTasksError,
+    refetch: refetchTasks,
+  } = useQuery({
     queryKey: ['tasks_period', userId, period, selectedMonth, selectedYear],
     queryFn: async () => {
       const today = new Date()
@@ -198,12 +224,13 @@ export default function UserDashboard({ userId }: { userId: string }) {
       const startStr = format(start, 'yyyy-MM-dd')
       const endStr = format(end, 'yyyy-MM-dd')
 
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('activities')
-        .select(`*, unit:unit_measurement(name), assignor_team:teams(name)`)
+        .select(`*, unit_info:unit_measurement(name)`)
         .eq('user_id', userId)
         .lte('date', endStr)
         .or(buildActivityOverlapOr(startStr))
+      if (error) throw error
       return (data ?? []) as unknown as PeriodTask[]
     },
   })
@@ -238,7 +265,10 @@ export default function UserDashboard({ userId }: { userId: string }) {
             Aktif
           </Badge>
           <div className='flex items-center gap-2'>
-            <Select value={period} onValueChange={(val) => setPeriod(val as Period)}>
+            <Select
+              value={period}
+              onValueChange={(val) => setPeriod(val as Period)}
+            >
               <SelectTrigger className='w-[140px]'>
                 <SelectValue placeholder='Periode' />
               </SelectTrigger>
@@ -251,24 +281,36 @@ export default function UserDashboard({ userId }: { userId: string }) {
             </Select>
             {period === 'custom-month' && (
               <>
-                <Select value={selectedMonth.toString()} onValueChange={(v) => setSelectedMonth(Number(v))}>
+                <Select
+                  value={selectedMonth.toString()}
+                  onValueChange={(v) => setSelectedMonth(Number(v))}
+                >
                   <SelectTrigger className='w-[110px]'>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {MONTH_NAMES.map((name, i) => (
-                      <SelectItem key={i} value={i.toString()}>{name}</SelectItem>
+                      <SelectItem key={i} value={i.toString()}>
+                        {name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <Select value={selectedYear.toString()} onValueChange={(v) => setSelectedYear(Number(v))}>
+                <Select
+                  value={selectedYear.toString()}
+                  onValueChange={(v) => setSelectedYear(Number(v))}
+                >
                   <SelectTrigger className='w-[90px]'>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[currentYear, currentYear - 1, currentYear - 2].map((y) => (
-                      <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
-                    ))}
+                    {[currentYear, currentYear - 1, currentYear - 2].map(
+                      (y) => (
+                        <SelectItem key={y} value={y.toString()}>
+                          {y}
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
               </>
@@ -400,8 +442,8 @@ export default function UserDashboard({ userId }: { userId: string }) {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Deskripsi</TableHead>
-                    <TableHead>Jam</TableHead>
-                    <TableHead>Volume</TableHead>
+                    <TableHead>Jadwal</TableHead>
+                    <TableHead>Capaian</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -423,6 +465,19 @@ export default function UserDashboard({ userId }: { userId: string }) {
                         </TableCell>
                       </TableRow>
                     ))
+                  ) : isTasksError ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className='py-6 text-center'>
+                        <p>Gagal memuat daftar tugas.</p>
+                        <Button
+                          variant='outline'
+                          className='mt-2 min-h-11'
+                          onClick={() => void refetchTasks()}
+                        >
+                          Coba lagi
+                        </Button>
+                      </TableCell>
+                    </TableRow>
                   ) : periodTasks?.length === 0 ? (
                     <TableRow>
                       <TableCell
@@ -434,16 +489,31 @@ export default function UserDashboard({ userId }: { userId: string }) {
                     </TableRow>
                   ) : (
                     periodTasks?.map((task) => (
-                      <TableRow key={task.id}>
+                      <TableRow
+                        key={task.id}
+                        className='cursor-pointer focus-within:bg-muted/50'
+                        onClick={() => setDetailActivity(task)}
+                      >
                         <TableCell className='font-medium'>
-                          {task.description}
+                          <button
+                            type='button'
+                            className='min-h-11 w-full rounded-sm text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setDetailActivity(task)
+                            }}
+                          >
+                            {task.description}
+                          </button>
                         </TableCell>
+                        <TableCell>{formatActivitySchedule(task)}</TableCell>
                         <TableCell>
-                          {task.start_time?.slice(0, 5) || '-'} s/d{' '}
-                          {task.end_time?.slice(0, 5) || '-'}
-                        </TableCell>
-                        <TableCell>
-                          {task.volume} {task.unit?.name}
+                          <ActivityProgress
+                            target={task.volume}
+                            realization={task.realization}
+                            unitName={task.unit_info?.name}
+                            className='min-w-40'
+                          />
                         </TableCell>
                         <TableCell>
                           {task.is_done ? (

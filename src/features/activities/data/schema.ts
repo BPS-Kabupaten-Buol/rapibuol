@@ -10,6 +10,11 @@ export const ACTIVITY_QUADRANTS = [
 
 export type ActivityQuadrant = (typeof ACTIVITY_QUADRANTS)[number]
 
+export const activityQuantitiesSchema = z.object({
+  volume: z.number().min(0, 'Target minimal 0').nullable(),
+  realization: z.number().min(0, 'Realisasi minimal 0'),
+})
+
 export const activitySchema = z.object({
   id: z.number(),
   description: z.string(),
@@ -17,7 +22,8 @@ export const activitySchema = z.object({
   end_date: z.string().nullable(),
   start_time: z.string().nullable(),
   end_time: z.string().nullable(),
-  volume: z.number().nullable(),
+  volume: activityQuantitiesSchema.shape.volume,
+  realization: activityQuantitiesSchema.shape.realization.nullish(),
   unit: z.number().nullable(),
   assignor: z.number().nullable(),
   is_done: z.boolean(),
@@ -43,6 +49,7 @@ export type CreateActivityInput = {
   start_time: string | null
   end_time: string | null
   volume: number | null
+  realization?: number
   unit: number | null
   assignor: number | null
   is_done: boolean

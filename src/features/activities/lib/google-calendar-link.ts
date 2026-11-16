@@ -1,6 +1,10 @@
 import { type CalendarEventInput } from '@/lib/calendar-event'
 import { buildGoogleCalendarUrl } from '@/lib/google-calendar'
 import { type Activity } from '../data/schema'
+import {
+  formatAchievement,
+  getActivityAchievement,
+} from './activity-achievement'
 
 type ActivityCalendarOptions = {
   unitName?: string | null
@@ -15,8 +19,14 @@ export function toActivityCalendarInput(
   const details = [`Status: ${activity.is_done ? 'Selesai' : 'Belum selesai'}`]
 
   if (activity.volume !== null) {
-    details.push(`Volume: ${activity.volume}${unitName ? ` ${unitName}` : ''}`)
+    details.push(`Target: ${activity.volume}${unitName ? ` ${unitName}` : ''}`)
   }
+  details.push(
+    `Realisasi: ${activity.realization ?? 0}${unitName ? ` ${unitName}` : ''}`
+  )
+  details.push(
+    `Capaian: ${formatAchievement(getActivityAchievement(activity.volume, activity.realization))}`
+  )
   if (teamName) details.push(`Tim: ${teamName}`)
   if (activity.link_bukti_dukung) {
     details.push(`Bukti dukung: ${activity.link_bukti_dukung}`)
