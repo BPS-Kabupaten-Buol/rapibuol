@@ -25,6 +25,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { PWAUpdateButton } from '@/components/pwa-update-button'
 import { useSidebar } from './ui/sidebar'
 
 export function ConfigDrawer() {
@@ -67,6 +68,7 @@ export function ConfigDrawer() {
           <DirConfig />
         </div>
         <SheetFooter className='gap-2'>
+          <PWAUpdateButton />
           <Button
             variant='destructive'
             onClick={handleReset}
