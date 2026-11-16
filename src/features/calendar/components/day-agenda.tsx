@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import { ActivityDoneToggle } from '@/features/activities/components/activity-done-toggle'
 import { type Activity } from '@/features/activities/data/schema'
 import { formatActivityTime } from '@/features/activities/lib/activity-time'
@@ -19,11 +19,16 @@ export function DayAgenda({
 }: DayAgendaProps) {
   if (activities.length === 0) {
     return (
-      <div className='flex flex-col items-center gap-3 px-4 py-12 text-center'>
+      <div className='flex min-h-full flex-col items-center justify-center gap-3 px-4 py-6 text-center'>
         <p className='text-sm text-muted-foreground'>
           Belum ada aktivitas pada hari ini.
         </p>
-        <Button size='sm' variant='outline' className='gap-1' onClick={onCreate}>
+        <Button
+          size='sm'
+          variant='outline'
+          className='gap-1'
+          onClick={onCreate}
+        >
           <Plus className='h-4 w-4' />
           Tambah Aktivitas
         </Button>
@@ -32,7 +37,7 @@ export function DayAgenda({
   }
 
   return (
-    <ul className='divide-y'>
+    <ul className='min-h-full w-full divide-y'>
       {activities.map((activity) => {
         const time = formatActivityTime(activity.start_time, activity.end_time)
 

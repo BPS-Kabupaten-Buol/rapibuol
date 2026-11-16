@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test src/features/board/lib/card-order.test.ts src/features/reports/lib/build-report-xlsx.test.ts src/lib/document-compatibility.test.ts src/lib/pdf.test.ts src/features/users/data/role-form.test.ts src/features/activities/lib/drawer-history.test.ts src/lib/sidebar-swipe.test.ts",
+    "test": "node --test src/features/board/lib/card-order.test.ts src/features/reports/lib/build-report-xlsx.test.ts src/lib/document-compatibility.test.ts src/lib/pdf.test.ts src/features/users/data/role-form.test.ts src/features/activities/lib/drawer-history.test.ts src/lib/sidebar-swipe.test.ts src/features/calendar/lib/calendar-layout.test.ts",
     "test:board": "node --test src/features/board/lib/card-order.test.ts",
     "preview": "vite preview",
     "format:check": "prettier --check .",

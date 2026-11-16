@@ -8,7 +8,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { type Activity } from '@/features/activities/data/schema'
+import type { Activity } from '@/features/activities/data/schema'
 
 const WEEK_STARTS_ON = 1
 
@@ -16,7 +16,7 @@ const WEEK_STARTS_ON = 1
 const MAX_RANGE_DAYS = 62
 
 /** Jumlah baris event yang muat dalam satu minggu sebelum diringkas jadi "+N". */
-export const MAX_LANES = 3
+export const MAX_LANES = 4
 
 export type WeekBar = {
   activity: Activity
@@ -110,10 +110,7 @@ export function buildMonthWeeks(
       )
       .map((span) => ({
         span,
-        startCol: Math.max(
-          0,
-          differenceInCalendarDays(span.start, weekStart)
-        ),
+        startCol: Math.max(0, differenceInCalendarDays(span.start, weekStart)),
         endCol: Math.min(6, differenceInCalendarDays(span.end, weekStart)),
         continuesBefore: isAfter(weekStart, span.start),
         continuesAfter: isAfter(span.end, weekEnd),
@@ -121,8 +118,7 @@ export function buildMonthWeeks(
       .sort((a, b) => {
         if (a.startCol !== b.startCol) return a.startCol - b.startCol
 
-        const lengthDiff =
-          b.endCol - b.startCol - (a.endCol - a.startCol)
+        const lengthDiff = b.endCol - b.startCol - (a.endCol - a.startCol)
         if (lengthDiff !== 0) return lengthDiff
 
         return (a.span.activity.start_time ?? '99:99').localeCompare(
@@ -140,7 +136,8 @@ export function buildMonthWeeks(
       for (let index = 0; index < maxLanes; index++) {
         const occupied = lanes[index] ?? []
         const clash = occupied.some(
-          (item) => candidate.startCol <= item.to && candidate.endCol >= item.from
+          (item) =>
+            candidate.startCol <= item.to && candidate.endCol >= item.from
         )
 
         if (!clash) {
@@ -167,14 +164,13 @@ export function buildMonthWeeks(
         continuesBefore: candidate.continuesBefore,
         continuesAfter: candidate.continuesAfter,
         isMultiDay:
-          differenceInCalendarDays(candidate.span.end, candidate.span.start) > 0,
+          differenceInCalendarDays(candidate.span.end, candidate.span.start) >
+          0,
       })
     }
 
     weeks.push({
-      days: Array.from({ length: 7 }, (_, index) =>
-        addDays(weekStart, index)
-      ),
+      days: Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
       bars,
       overflow: Array.from(overflow.entries())
         .map(([col, count]) => ({ col, count }))

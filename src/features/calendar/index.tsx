@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import {
   addDays,
   addMonths,
@@ -9,8 +8,11 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
+import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/auth-provider'
+import { useLayout } from '@/context/layout-provider'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -21,6 +23,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -28,16 +37,15 @@ import { NotificationBell } from '@/components/notification-bell'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { cn } from '@/lib/utils'
-import { formatActivityTime } from '@/features/activities/lib/activity-time'
 import { getActivities } from '@/features/activities/api/activities'
 import { ActivitiesDialogs } from '@/features/activities/components/activities-dialogs'
-import { ActivityDoneToggle } from '@/features/activities/components/activity-done-toggle'
 import {
   ActivitiesProvider,
   useActivities,
 } from '@/features/activities/components/activities-provider'
+import { ActivityDoneToggle } from '@/features/activities/components/activity-done-toggle'
 import { useMoveActivity } from '@/features/activities/hooks/use-move-activity'
+import { formatActivityTime } from '@/features/activities/lib/activity-time'
 import { DayAgenda } from './components/day-agenda'
 import { MonthGrid } from './components/month-grid'
 import { groupActivitiesByDay } from './lib/group-activities-by-day'
@@ -54,6 +62,7 @@ const WEEK_OPTIONS = { weekStartsOn: 1 as const }
 
 function CalendarContent() {
   const { user } = useAuth()
+  const { variant } = useLayout()
   const { setOpen, setDefaultDate, setDefaultQuadrant, setDetailActivity } =
     useActivities()
   const [view, setView] = useState<CalendarView>('month')
@@ -112,7 +121,7 @@ function CalendarContent() {
 
   return (
     <>
-      <Header fixed>
+      <Header fixed className='shrink-0'>
         <Search />
         <div className='ms-auto flex items-center space-x-4'>
           <NotificationBell />
@@ -122,18 +131,48 @@ function CalendarContent() {
         </div>
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex flex-wrap items-end justify-between gap-3'>
-          <h2 className='text-2xl font-bold tracking-tight'>Kalender</h2>
+      <Main
+        fluid
+        className={cn(
+          'flex min-h-[calc(100dvh-4rem)] min-w-0 flex-1 flex-col gap-2 overflow-visible px-2 py-2 sm:gap-4 sm:px-4 sm:py-4',
+          variant !== 'sidebar' && 'md:min-h-[calc(100dvh-5rem)]'
+        )}
+      >
+        <div className='flex shrink-0 flex-wrap items-center justify-between gap-2'>
+          <h2 className='text-2xl font-bold tracking-tight max-sm:sr-only'>
+            Kalender
+          </h2>
+
+          <div className='sm:hidden'>
+            <Select
+              value={view}
+              onValueChange={(value) => setView(value as CalendarView)}
+            >
+              <SelectTrigger
+                aria-label='Tampilan kalender'
+                className='min-h-11 w-28'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {VIEWS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           <div className='flex flex-wrap items-center gap-2'>
-            <div className='flex items-center rounded-md border p-0.5'>
+            <div className='hidden items-center rounded-md border p-0.5 sm:flex'>
               {VIEWS.map((item) => (
                 <Button
                   key={item.value}
                   size='sm'
                   variant={view === item.value ? 'secondary' : 'ghost'}
-                  className='h-7 px-2.5'
+                  className='min-h-11 px-2.5'
+                  aria-pressed={view === item.value}
                   onClick={() => setView(item.value)}
                 >
                   {item.label}
@@ -144,17 +183,23 @@ function CalendarContent() {
             <Button
               variant='outline'
               size='icon'
+              className='size-11'
               aria-label='Sebelumnya'
               onClick={() => shiftPeriod(-1)}
             >
               <ChevronLeft className='h-4 w-4' />
             </Button>
-            <Button variant='outline' onClick={() => setAnchor(new Date())}>
+            <Button
+              variant='outline'
+              className='min-h-11 px-3'
+              onClick={() => setAnchor(new Date())}
+            >
               Hari Ini
             </Button>
             <Button
               variant='outline'
               size='icon'
+              className='size-11'
               aria-label='Berikutnya'
               onClick={() => shiftPeriod(1)}
             >
@@ -163,14 +208,18 @@ function CalendarContent() {
           </div>
         </div>
 
-        <Card className='gap-0 overflow-hidden py-0'>
-          <div className='flex items-center justify-between gap-3 border-b px-4 py-3'>
-            <h3 className='truncate font-semibold capitalize'>
+        <Card className='min-h-0 min-w-0 flex-1 gap-0 overflow-hidden py-0'>
+          <div className='flex shrink-0 items-center justify-between gap-3 border-b px-3 py-2 sm:px-4'>
+            <h3
+              title={periodLabel}
+              className='min-w-0 text-sm font-semibold capitalize sm:text-base'
+            >
               {periodLabel}
             </h3>
             <Button
               size='sm'
-              className='gap-1'
+              className='min-h-11 min-w-11 gap-1'
+              aria-label='Tambah aktivitas'
               onClick={() => openCreate(view === 'day' ? anchor : null)}
             >
               <Plus className='h-4 w-4' />
@@ -179,13 +228,22 @@ function CalendarContent() {
           </div>
 
           {view === 'day' ? (
-            <DayAgenda
-              activities={activitiesByDay.get(format(anchor, 'yyyy-MM-dd')) ?? []}
-              onSelectActivity={setDetailActivity}
-              onCreate={() => openCreate(anchor)}
-            />
+            <div className='min-w-0 flex-1'>
+              <DayAgenda
+                activities={
+                  activitiesByDay.get(format(anchor, 'yyyy-MM-dd')) ?? []
+                }
+                onSelectActivity={setDetailActivity}
+                onCreate={() => openCreate(anchor)}
+              />
+            </div>
           ) : (
             <MonthGrid
+              key={
+                view === 'month'
+                  ? format(anchor, 'yyyy-MM')
+                  : format(weekStart, 'yyyy-MM-dd')
+              }
               month={startOfMonth(anchor)}
               weekOf={view === 'week' ? weekStart : null}
               activities={activities}
@@ -209,7 +267,7 @@ function CalendarContent() {
             if (!open) setSelectedDay(null)
           }}
         >
-          <DialogContent className='sm:max-w-lg'>
+          <DialogContent className='flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-lg'>
             <DialogHeader>
               <DialogTitle>
                 {selectedDay
@@ -226,14 +284,17 @@ function CalendarContent() {
               </DialogDescription>
             </DialogHeader>
 
-            <ScrollArea className='max-h-[55vh] min-w-0'>
+            <ScrollArea className='h-[55dvh] min-h-0 min-w-0'>
               <ul className='w-full divide-y'>
                 {selectedActivities.map((activity) => (
                   <li
                     key={activity.id}
                     className='flex items-start gap-2 p-3 transition-colors hover:bg-muted/50'
                   >
-                    <ActivityDoneToggle activity={activity} className='mt-0.5' />
+                    <ActivityDoneToggle
+                      activity={activity}
+                      className='mt-0.5'
+                    />
                     <button
                       type='button'
                       className='min-w-0 flex-1 text-left'
