@@ -1,0 +1,442 @@
+import {
+  SATKER_DASHBOARD_ROLES,
+  TEAM_MANAGEMENT_ROLES,
+  USER_MANAGEMENT_ROLES,
+} from '../../lib/roles.ts'
+
+type Guide = {
+  id: string
+  title: string
+  description: string
+  steps: readonly string[]
+  images: readonly (readonly [file: string, caption: string])[]
+  to?:
+    | '/'
+    | '/activities'
+    | '/board'
+    | '/calendar'
+    | '/reports'
+    | '/settings/account'
+    | '/settings/appearance'
+    | '/teams'
+    | '/users'
+  roles?: readonly number[]
+  teamLeader?: true
+}
+
+const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
+  {
+    title: 'Mulai menggunakan',
+    guides: [
+      {
+        id: 'masuk',
+        title: 'Masuk dan reset kata sandi',
+        description:
+          'Gunakan email dan kata sandi akun RapiBuol untuk masuk. Jika lupa kata sandi, minta tautan reset lewat halaman masuk.',
+        steps: [
+          'Isi Email dan Password, lalu pilih Sign in. Gunakan Remember me hanya di perangkat pribadi. Jika dicentang, sesi dapat tersimpan sampai 30 hari. Jika tidak dicentang, sesi berakhir setelah satu hari atau saat tab ditutup.',
+          'Untuk mengganti kata sandi yang terlupa, pilih Forgot password?, isi email akun, lalu pilih Continue.',
+          'Buka tautan dari email, isi New Password dan Confirm Password dengan kata sandi baru yang sama, lalu simpan. Masuk kembali dengan kata sandi baru.',
+          'Untuk keluar, buka menu profil, pilih Sign out, lalu konfirmasi.',
+        ],
+        images: [
+          [
+            'masuk',
+            'Halaman masuk dengan kolom Email, Password, dan opsi Remember me.',
+          ],
+          ['lupa-sandi', 'Formulir untuk meminta tautan reset melalui email.'],
+          [
+            'reset-sandi',
+            'Formulir untuk mengisi dan mengonfirmasi kata sandi baru.',
+          ],
+        ],
+      },
+      {
+        id: 'navigasi',
+        title: 'Navigasi dan pencarian menu',
+        description:
+          'Gunakan sidebar atau pencarian di bagian atas layar untuk berpindah halaman.',
+        to: '/',
+        steps: [
+          'Pilih halaman dari sidebar. Di ponsel, buka sidebar lewat tombol di kiri atas.',
+          'Buka Search atau tekan Ctrl+K di Windows dan ⌘+K di Mac. Ketik nama halaman, lalu pilih hasilnya.',
+          'Buka Help Center dari sidebar untuk mencari langkah penggunaan. Gunakan Cari panduan untuk menemukan topik berdasarkan judul atau isi langkahnya.',
+          'Jika browser menawarkan pemasangan RapiBuol, gunakan opsi itu untuk membuka aplikasi dari ikon perangkat. Saat pemberitahuan pembaruan muncul di RapiBuol, simpan pekerjaan lalu pilih Update Sekarang atau Muat Ulang sesuai tombol yang tersedia.',
+        ],
+        images: [['navigasi', 'Pencarian menu dengan kata kunci Aktivitas.']],
+      },
+    ],
+  },
+  {
+    title: 'Aktivitas dan laporan',
+    guides: [
+      {
+        id: 'dashboard-saya',
+        title: 'Dashboard Saya',
+        description:
+          'Pantau ringkasan pekerjaan, riwayat aktivitas, dan daftar tugas pribadi dalam satu halaman.',
+        to: '/',
+        steps: [
+          'Buka Dashboard lalu pilih Dashboard Saya. Ubah periode ke Harian, Mingguan, Bulanan, atau Pilih Bulan untuk menentukan bulan dan tahun.',
+          'Periksa total aktivitas, jumlah selesai, dan yang masih perlu dikerjakan. Gunakan peta aktivitas untuk melihat hari dengan lebih banyak kegiatan.',
+          'Pilih aktivitas pada daftar untuk membuka detailnya. Gunakan Aktivitas Baru atau tombol + untuk mencatat pekerjaan langsung dari Dashboard.',
+        ],
+        images: [
+          [
+            'dashboard-saya',
+            'Ringkasan pribadi, pilihan periode, peta aktivitas, dan daftar tugas.',
+          ],
+        ],
+      },
+      {
+        id: 'daftar-aktivitas',
+        title: 'Cari dan filter aktivitas',
+        description:
+          'Temukan catatan pekerjaan berdasarkan deskripsi dan periode.',
+        to: '/activities',
+        steps: [
+          'Buka Aktivitas dan ketik kata kunci di Cari deskripsi.',
+          'Pilih periode cepat atau gunakan bulan dan tahun untuk meninjau riwayat. Aktivitas beberapa hari ikut tampil jika jadwalnya beririsan dengan periode.',
+          'Ganti tampilan dengan ikon Kartu atau Tabel. Gunakan View untuk memilih kolom yang tampil di tabel. Klik deskripsi atau kartu untuk membuka detail.',
+        ],
+        images: [
+          [
+            'daftar-aktivitas',
+            'Tampilan tabel dengan pencarian deskripsi dan pilihan periode.',
+          ],
+          [
+            'aktivitas-kartu',
+            'Tampilan kartu memperlihatkan jadwal, capaian, dan status tiap aktivitas.',
+          ],
+        ],
+      },
+      {
+        id: 'catat-aktivitas',
+        title: 'Buat, ubah, dan duplikat aktivitas',
+        description:
+          'Catat rencana atau hasil pekerjaan beserta jadwal, target, dan bukti dukungnya.',
+        to: '/activities',
+        steps: [
+          'Di Aktivitas, pilih Buat atau tombol + di ponsel. Isi Deskripsi dan Tanggal. Untuk kegiatan beberapa hari, isi Tanggal Berakhir. Isi Waktu Mulai dan Waktu Selesai jika ada jam yang perlu dicatat.',
+          'Tambahkan Target dan Satuan jika pekerjaan bisa dihitung. Isi Tim Pemberi Tugas, tautan bukti dukung, koordinat, atau catatan sesuai kebutuhan. Masukkan koordinat sebagai pasangan lintang dan bujur.',
+          'Simpan formulir. Untuk memperbaiki catatan, buka detail dan pilih Ubah atau gunakan menu titik tiga. Gunakan Duplikat untuk menyalin isian ke aktivitas baru, lalu periksa jadwal dan simpan sebagai catatan terpisah.',
+        ],
+        images: [
+          [
+            'form-aktivitas',
+            'Formulir aktivitas dengan deskripsi, jadwal, target, satuan, dan bukti dukung.',
+          ],
+          [
+            'form-aktivitas-lanjutan',
+            'Bagian bawah formulir untuk mengisi koordinat, menandai selesai, menulis catatan, dan menyimpan.',
+          ],
+        ],
+      },
+      {
+        id: 'realisasi',
+        title: 'Realisasi, catatan, dan status selesai',
+        description:
+          'Perbarui jumlah pekerjaan yang sudah dikerjakan dan cek capaian tanpa membuka formulir ubah.',
+        to: '/activities',
+        steps: [
+          'Buka detail aktivitas. Isi Realisasi dengan angka nol atau lebih, atau gunakan tombol − dan +. Perubahan disimpan otomatis. Tunggu proses simpan selesai sebelum berpindah.',
+          'Capaian membandingkan Realisasi dengan Target jika target lebih dari nol. Aktivitas otomatis ditandai selesai saat realisasi mencapai target. Gunakan kontrol status untuk menandai selesai atau belum selesai secara manual.',
+          'Tulis kendala atau informasi tambahan di Catatan. Perubahan catatan juga tersimpan otomatis. Gunakan tautan Bukti dukung atau Koordinat di detail jika sudah diisi.',
+        ],
+        images: [
+          [
+            'detail-aktivitas',
+            'Detail aktivitas dengan status, jadwal, catatan, realisasi, dan capaian.',
+          ],
+        ],
+      },
+      {
+        id: 'pilih-ekspor-hapus',
+        title: 'Pilih, ekspor, atau hapus aktivitas',
+        description:
+          'Gunakan pemilihan baris untuk memperbarui beberapa aktivitas atau membuat berkas dari pilihan Anda.',
+        to: '/activities',
+        steps: [
+          'Aktifkan mode Pilih, lalu centang baris atau kartu yang dibutuhkan.',
+          'Gunakan bilah aksi untuk menandai aktivitas terpilih selesai atau belum selesai. Gunakan Ekspor aktivitas pada bilah itu untuk mengunduh pilihan sebagai XLSX. Tombol unduh di bilah filter mengekspor aktivitas dari periode yang dipilih.',
+          'Untuk satu acara, pilih Tambah ke Google Calendar dari menu aktivitas lalu simpan acara di Google Calendar. Untuk beberapa acara, pilih aksi kalender pada bilah aksi, lalu impor berkas .ics yang diunduh ke kalender tujuan.',
+          'Untuk menghapus satu aktivitas, pilih Hapus dari detail atau menu titik tiga lalu konfirmasi. Untuk beberapa aktivitas, gunakan ikon tempat sampah di bilah aksi dan ikuti konfirmasi penghapusan.',
+        ],
+        images: [
+          [
+            'aktivitas-pilihan',
+            'Bilah aksi setelah beberapa baris dipilih menampilkan tombol status, ekspor, kalender, dan hapus.',
+          ],
+          [
+            'aktivitas-menu',
+            'Menu titik tiga untuk mengubah, menduplikasi, menambahkan ke Google Calendar, atau menghapus satu aktivitas.',
+          ],
+        ],
+      },
+      {
+        id: 'impor-docx',
+        title: 'Impor aktivitas dari DOCX',
+        description:
+          'Masukkan beberapa aktivitas sekaligus dari tabel dalam dokumen Word.',
+        to: '/activities',
+        steps: [
+          'Siapkan file .docx berukuran maksimal 10 MB. Gunakan kolom Tanggal, Waktu, dan Deskripsi. Contoh satu baris berisi 1 Desember 2026, 09:00–10:00, dan Rapat koordinasi. Tambahkan Koordinat setelah Deskripsi jika diperlukan.',
+          'Buka Aktivitas → Impor, lalu pilih berkas dari perangkat. Tunggu sampai Pratinjau Data tampil.',
+          'Periksa tanggal, jam, dan deskripsi hasil pembacaan. Pilih baris yang ingin disimpan, jalankan impor, lalu periksa ringkasan hasil dan daftar Aktivitas.',
+        ],
+        images: [
+          [
+            'impor-docx',
+            'Dialog unggah DOCX menjelaskan kolom tabel yang bisa dibaca.',
+          ],
+          [
+            'pratinjau-docx',
+            'Pratinjau DOCX memperlihatkan hasil pembacaan dan baris yang dipilih sebelum impor.',
+          ],
+        ],
+      },
+      {
+        id: 'google-tasks',
+        title: 'Impor dari Google Tasks',
+        description:
+          'Salin tugas dari daftar Google Tasks ke Aktivitas, termasuk tugas yang sudah selesai.',
+        to: '/activities',
+        steps: [
+          'Di Aktivitas, pilih Tasks lalu Hubungkan Google. Pilih akun Google dan izinkan akses baca. Jika tombol dinonaktifkan karena konfigurasi Google belum tersedia, hubungi pengelola RapiBuol.',
+          'Pilih daftar tugas, kemudian pilih Muat task. Periksa deskripsi, tanggal, dan status pada pratinjau.',
+          'Pilih tugas yang ingin disimpan dan jalankan impor. Tugas yang sudah diimpor ditandai di pratinjau agar tidak disalin dua kali. Periksa hasil di Aktivitas.',
+        ],
+        images: [
+          ['google-tasks', 'Dialog awal untuk menghubungkan akun Google.'],
+          [
+            'pratinjau-tasks',
+            'Pratinjau Google Tasks untuk memeriksa hasil dan memilih tugas yang akan diimpor.',
+          ],
+        ],
+      },
+      {
+        id: 'kalender',
+        title: 'Kalender dan penjadwalan',
+        description:
+          'Lihat jadwal pekerjaan dan geser aktivitas ke tanggal lain bila rencana berubah.',
+        to: '/calendar',
+        steps: [
+          'Pilih tampilan Hari, Minggu, atau Bulan. Gunakan panah untuk berganti periode dan Hari Ini untuk kembali ke tanggal sekarang.',
+          'Pilih tanggal untuk membuka daftar aktivitas hari itu. Pilih nama aktivitas untuk membuka detail. Agenda lintas tanggal tampil sebagai bar dengan rentang tanggal, sedangkan agenda berjam pada satu hari muncul di kisi waktu pada tampilan Hari dan Minggu.',
+          'Gunakan tombol + untuk membuat aktivitas. Untuk menjadwalkan ulang di desktop, seret aktivitas ke tanggal tujuan. Anda juga bisa mengubah tanggal melalui detail → Ubah.',
+        ],
+        images: [
+          [
+            'kalender-bulan',
+            'Tampilan Bulan memperlihatkan aktivitas satu hari dan bar yang melintasi beberapa tanggal.',
+          ],
+          [
+            'kalender-minggu',
+            'Tampilan Minggu memperlihatkan agenda berjam pada kisi waktu.',
+          ],
+        ],
+      },
+      {
+        id: 'board',
+        title: 'Board prioritas',
+        description:
+          'Atur pekerjaan dengan empat kuadran prioritas dan pantau aktivitas yang sudah selesai.',
+        to: '/board',
+        steps: [
+          'Gunakan DO FIRST untuk pekerjaan penting dan mendesak, SCHEDULE untuk pekerjaan penting yang bisa dijadwalkan, DELEGATE untuk pekerjaan mendesak yang bisa didelegasikan, dan ELIMINATE untuk pekerjaan yang bisa ditunda atau ditiadakan.',
+          'Pilih Tambah di dalam kuadran untuk membuat aktivitas pada kuadran tersebut. Seret kartu untuk mengubah urutan atau kuadran. Di menu pindah kartu, gunakan Geser ke atas, Geser ke bawah, atau pilih kuadran tujuan.',
+          'Klik kartu untuk membuka detail atau gunakan kontrol status di kartu. Buka bagian Selesai untuk melihat kembali aktivitas yang sudah ditandai selesai.',
+        ],
+        images: [
+          [
+            'board',
+            'Empat kuadran Board dengan kartu aktivitas, tombol Tambah, dan daftar Selesai dalam keadaan terbuka.',
+          ],
+          [
+            'board-menu',
+            'Menu kartu untuk mengubah urutan atau memindahkannya ke kuadran lain.',
+          ],
+        ],
+      },
+      {
+        id: 'laporan',
+        title: 'Laporan bulanan dan triwulanan',
+        description:
+          'Susun rekap dari aktivitas pribadi dan unduh untuk dibagikan, disunting, atau dicetak.',
+        to: '/reports',
+        steps: [
+          'Buka Laporan. Pilih jenis Bulanan atau Triwulanan, pilih bulan atau triwulan, lalu pilih tahun.',
+          'Periksa nama pegawai, periode, ringkasan, dan baris pada pratinjau. Perbarui aktivitas sumber jika jadwal, target, realisasi, bukti dukung, atau status perlu dikoreksi.',
+          'Pilih DOCX untuk menyunting laporan di Word, Excel untuk mengolah data, atau PDF untuk menyimpan dan mencetak laporan.',
+        ],
+        images: [
+          [
+            'laporan',
+            'Pemilih jenis laporan, periode, dan tahun berada di atas pratinjau dan tombol unduh.',
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Akun dan tampilan',
+    guides: [
+      {
+        id: 'akun',
+        title: 'Lihat informasi akun',
+        description:
+          'Periksa email dan nama yang tercatat untuk akun yang sedang masuk.',
+        to: '/settings/account',
+        steps: [
+          'Buka Settings → Account. Anda juga bisa masuk lewat menu profil di kanan atas.',
+          'Periksa Email dan Nama. Kedua kolom tampil sebagai informasi akun. Jika datanya perlu dikoreksi, hubungi pengelola akun.',
+        ],
+        images: [['akun', 'Halaman Account menampilkan email dan nama akun.']],
+      },
+      {
+        id: 'tampilan',
+        title: 'Tema, font, dan tata letak',
+        description:
+          'Sesuaikan tampilan aplikasi dengan perangkat dan preferensi Anda.',
+        to: '/settings/appearance',
+        steps: [
+          'Gunakan tombol tema di header untuk memilih Light, Dark, atau System. System mengikuti tema perangkat.',
+          'Di Settings → Appearance, pilih Font dan tema, lalu tekan Update preferences.',
+          'Buka Theme Settings lewat ikon pengaturan di header untuk menyesuaikan gaya dan tata letak sidebar serta arah tampilan. Gunakan tombol reset di panel untuk kembali ke pengaturan awal.',
+        ],
+        images: [
+          ['tampilan', 'Halaman Appearance untuk memilih font dan tema.'],
+          [
+            'tema',
+            'Panel Theme Settings dengan pilihan tema, sidebar, layout, dan direction.',
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Pemantauan dan pengelolaan',
+    guides: [
+      {
+        id: 'dashboard-tim',
+        title: 'Dashboard Tim',
+        description: 'Pantau aktivitas anggota pada tim yang Anda ketuai.',
+        to: '/',
+        teamLeader: true,
+        steps: [
+          'Buka Dashboard → Dashboard Tim. Pilih tim jika Anda mengetuai lebih dari satu, lalu tentukan periode pemantauan.',
+          'Periksa Realisasi Tim, ringkasan anggota, tabel Performa Anggota, dan daftar Belum Lapor untuk periode aktif.',
+          'Pilih Detail pada anggota untuk melihat daftar aktivitasnya. Tentukan periode dan pilih tampilan kartu atau tabel. Gunakan Export untuk mengunduh daftar yang tampil dalam format Excel.',
+        ],
+        images: [
+          [
+            'dashboard-tim',
+            'Pemantauan Tim dengan pilihan tim, periode, rekap, dan daftar anggota.',
+          ],
+          [
+            'detail-anggota',
+            'Jendela detail aktivitas anggota dengan filter dan pilihan tampilan.',
+          ],
+        ],
+      },
+      {
+        id: 'dashboard-satker',
+        title: 'Dashboard Satker',
+        description:
+          'Pantau pelaporan aktivitas pegawai dan perbandingan output antar tim dalam satuan kerja.',
+        to: '/',
+        roles: SATKER_DASHBOARD_ROLES,
+        steps: [
+          'Buka Dashboard → Dashboard Satker. Tentukan periode pemantauan. Periksa Total Pegawai dan Belum Melapor untuk periode tersebut.',
+          'Baca Trend Aktivitas Harian untuk melihat aktivitas pada bulan berjalan. Buka Beban/Output per Tim untuk membandingkan aktivitas antar tim.',
+          'Di Master Data Pantauan Pegawai, pilih Semua, Sudah Lapor, atau Belum Lapor. Klik Detail pada baris pegawai untuk memeriksa aktivitasnya. Di jendela detail, tentukan periode dan gunakan Export untuk mengunduh hasilnya.',
+        ],
+        images: [
+          [
+            'dashboard-satker',
+            'Dashboard Satker dengan indikator pelaporan, tren harian, dan perbandingan aktivitas antar tim.',
+          ],
+          [
+            'pantauan-pegawai',
+            'Tabel pantauan untuk menyaring pegawai berdasarkan status pelaporan dan membuka detail aktivitas.',
+          ],
+        ],
+      },
+      {
+        id: 'kelola-tim',
+        title: 'Kelola tim dan anggota',
+        description:
+          'Tambahkan tim, tetapkan ketua, dan perbarui keanggotaan sesuai kebutuhan satuan kerja.',
+        to: '/teams',
+        roles: TEAM_MANAGEMENT_ROLES,
+        steps: [
+          'Buka Tim. Gunakan pencarian nama untuk menemukan tim, atau pilih Tambah Tim. Isi Nama Tim, pilih Ketua Tim, dan simpan.',
+          'Buka menu titik tiga pada baris tim. Gunakan Ubah Tim untuk mengganti nama atau ketua. Pilih Lihat Detail Anggota untuk membuka halaman anggota atau Kelola Anggota untuk mengelola keanggotaan dari dialog.',
+          'Di halaman anggota, gunakan Add Member, cari dan pilih pegawai, lalu simpan. Untuk melepas anggota, gunakan aksi hapus pada barisnya dan konfirmasi bila diminta.',
+          'Untuk menghapus tim, pilih Hapus Tim lalu konfirmasi. Periksa daftar anggota sebelum melanjutkan karena keanggotaan tim juga dilepas.',
+        ],
+        images: [
+          [
+            'kelola-tim',
+            'Daftar tim dan menu tindakan untuk membuka detail, mengelola anggota, mengubah, atau menghapus tim.',
+          ],
+          [
+            'form-tim',
+            'Formulir Tambah Tim dengan kolom Nama Tim dan pemilih Ketua Tim.',
+          ],
+          [
+            'anggota-tim',
+            'Halaman anggota tim dengan tombol Add Member dan daftar keanggotaan.',
+          ],
+        ],
+      },
+      {
+        id: 'kelola-users',
+        title: 'Kelola peran, tim, dan reset kata sandi pengguna',
+        description:
+          'Periksa akun yang sudah terdaftar, kelola hak akses dan keanggotaan, atau kirim tautan reset.',
+        to: '/users',
+        roles: USER_MANAGEMENT_ROLES,
+        steps: [
+          'Buka Users. Masukkan email di Filter users lalu periksa kolom Tim dan Roles.',
+          'Buka menu titik tiga pada baris akun dan pilih Manage Roles & Teams. Gunakan Add Role atau Add Team untuk menambah pilihan, dan ikon tempat sampah untuk melepasnya. Tinjau pilihan dan tekan Update User.',
+          'Pilih Send Reset Password pada menu akun untuk mengirim tautan penggantian kata sandi. Untuk mengirim ke beberapa akun, centang baris yang dimaksud dan gunakan aksi reset kata sandi pada bilah pilihan.',
+        ],
+        images: [
+          [
+            'kelola-users',
+            'Daftar Users dengan peran, keanggotaan, dan menu tindakan akun.',
+          ],
+          [
+            'peran-users',
+            'Formulir Manage User Roles & Teams untuk meninjau peran dan keanggotaan sebelum menyimpan.',
+          ],
+        ],
+      },
+    ],
+  },
+]
+
+export function getGuideSections(roles: readonly number[], leadsTeam: boolean) {
+  return guideSections
+    .map(({ title, guides }) => ({
+      title,
+      guides: guides.filter(
+        (guide) =>
+          (!guide.roles || guide.roles.some((role) => roles.includes(role))) &&
+          (!guide.teamLeader || leadsTeam)
+      ),
+    }))
+    .filter(({ guides }) => guides.length > 0)
+}
+
+export function matchesGuide(guide: Guide, query: string) {
+  const text = [guide.title, guide.description, ...guide.steps]
+    .join(' ')
+    .toLocaleLowerCase('id-ID')
+  return query
+    .trim()
+    .toLocaleLowerCase('id-ID')
+    .split(/\s+/)
+    .every((word) => text.includes(word))
+}
