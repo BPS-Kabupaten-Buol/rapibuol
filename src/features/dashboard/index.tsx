@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
+import { SATKER_DASHBOARD_ROLES } from '@/lib/roles'
 import { useAuth } from '@/context/auth-provider'
-import { supabase } from '@/lib/supabase'
+import { useTeamsLed } from '@/hooks/use-teams-led'
+import { useUserRoles } from '@/hooks/use-user-roles'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -11,8 +12,6 @@ import { NotificationBell } from '@/components/notification-bell'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { useUserRoles } from '@/hooks/use-user-roles'
-import { SATKER_DASHBOARD_ROLES } from '@/lib/roles'
 import { ActivitiesDialogs } from '@/features/activities/components/activities-dialogs'
 import {
   ActivitiesProvider,
@@ -62,19 +61,7 @@ function DashboardContent() {
   // Fetch Roles (shared cache with sidebar via useUserRoles)
   const { data: roles } = useUserRoles()
 
-  // Fetch Teams Led by User
-  const { data: teamsLed } = useQuery({
-    queryKey: ['user-teams-led', userId],
-    queryFn: async () => {
-      if (!userId) return []
-      const { data } = await supabase
-        .from('teams')
-        .select('id, name')
-        .eq('leader', userId)
-      return data || []
-    },
-    enabled: !!userId,
-  })
+  const { data: teamsLed } = useTeamsLed()
 
   const isSatker = roles?.some((role) => SATKER_DASHBOARD_ROLES.includes(role))
   const isTeamLeader = teamsLed && teamsLed.length > 0
