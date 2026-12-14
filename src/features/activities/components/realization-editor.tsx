@@ -3,6 +3,7 @@ import {
   useEffect,
   useEffectEvent,
   useImperativeHandle,
+  useRef,
   useState,
   type Ref,
 } from 'react'
@@ -12,16 +13,19 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { updateActivity } from '../api/activities'
 import type { Activity } from '../data/schema'
-import { hasReachedActivityTarget } from '../lib/activity-achievement'
 import {
   createRealizationSaver,
   parseRealization,
 } from '../lib/save-realization'
 import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
 import { ActivityProgress } from './activity-progress'
+import { AutosaveStatus } from './autosave-status'
 import { RealizationInput } from './realization-input'
 
-export type RealizationEditorHandle = { flush: () => Promise<number> }
+export type RealizationEditorHandle = {
+  flush: () => Promise<number>
+  focus: () => void
+}
 
 export function RealizationEditor({
   activity,
@@ -35,31 +39,33 @@ export function RealizationEditor({
   ref?: Ref<RealizationEditorHandle>
 }) {
   const queryClient = useQueryClient()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(String(activity.realization ?? 0))
-  const { mutateAsync, isPending, isError, reset } = useMutation({
+  const [savedValue, setSavedValue] = useState(activity.realization ?? 0)
+  const { mutateAsync, isPending, isError, isSuccess, reset } = useMutation({
     mutationFn: (realization: number) =>
       updateActivity(activity.id, {
         realization,
-        ...(hasReachedActivityTarget(activity.volume, realization)
-          ? { is_done: true }
-          : {}),
       }),
     onSuccess: (updated) => {
       const realization = updated.realization ?? 0
+      setSavedValue(realization)
       onSaved(updated, realization)
       queryClient.setQueriesData<Activity[]>(
         { queryKey: ['activities'] },
         (list) =>
           list?.map((item) =>
-            item.id === updated.id
-              ? { ...item, realization, is_done: updated.is_done }
-              : item
+            item.id === updated.id ? { ...item, realization } : item
           )
       )
       queryClient.invalidateQueries({ queryKey: ['tasks_period'] })
       queryClient.invalidateQueries({ queryKey: ['tasks_today'] })
       queryClient.invalidateQueries({ queryKey: ['member-activities-full'] })
       queryClient.invalidateQueries({ queryKey: ['stats'] })
+      if (updated.parent_id != null)
+        queryClient.invalidateQueries({
+          queryKey: ['subtasks', updated.parent_id],
+        })
     },
     onError: (error) =>
       toast.error(
@@ -85,10 +91,14 @@ export function RealizationEditor({
     },
     [save]
   )
-  useImperativeHandle(ref, () => ({ flush: () => flush(draft) }), [
-    draft,
-    flush,
-  ])
+  useImperativeHandle(
+    ref,
+    () => ({
+      flush: () => flush(draft),
+      focus: () => inputRef.current?.focus(),
+    }),
+    [draft, flush]
+  )
 
   const flushOnClose = useEffectEvent(() => {
     void flush(draft).catch(() => undefined)
@@ -102,22 +112,36 @@ export function RealizationEditor({
   }, [draft, flush])
 
   const value = parseRealization(draft)
+  const statusId = `realization-status-${activity.id}`
+  const error =
+    value === null
+      ? 'Masukkan angka 0 atau lebih.'
+      : isError
+        ? 'Gagal menyimpan realisasi.'
+        : undefined
   return (
-    <div className='space-y-3'>
-      <Label htmlFor={`realization-${activity.id}`}>Realisasi</Label>
+    <div className='space-y-2'>
+      <div className='flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1'>
+        <Label htmlFor={`realization-${activity.id}`}>Realisasi</Label>
+        {activity.volume != null && activity.volume > 0 && (
+          <span className='text-xs text-muted-foreground tabular-nums'>
+            Target {activity.volume.toLocaleString('id-ID')}
+            {unitName ? ` ${unitName}` : ''}
+          </span>
+        )}
+      </div>
       <RealizationInput
+        ref={inputRef}
         id={`realization-${activity.id}`}
+        aria-label={unitName ? `Realisasi (${unitName})` : undefined}
+        unitName={unitName}
         value={draft}
         onValueChange={(next) => {
           setDraft(next)
           if (isError) reset()
         }}
         aria-invalid={value === null}
-        aria-describedby={
-          value === null || isPending || isError
-            ? `realization-status-${activity.id}`
-            : undefined
-        }
+        aria-describedby={statusId}
         onBlur={() => {
           void flush(draft).catch(() => undefined)
         }}
@@ -133,22 +157,15 @@ export function RealizationEditor({
         target={activity.volume}
         realization={value ?? activity.realization ?? 0}
         unitName={unitName}
+        variant='detail'
       />
-      {(value === null || isPending || isError) && (
-        <p
-          id={`realization-status-${activity.id}`}
-          role={value === null || isError ? 'alert' : 'status'}
-          className='text-xs text-muted-foreground'
-        >
-          {value === null
-            ? 'Masukkan angka 0 atau lebih.'
-            : isPending
-              ? 'Menyimpan realisasi…'
-              : isError
-                ? 'Gagal menyimpan realisasi.'
-                : null}
-        </p>
-      )}
+      <AutosaveStatus
+        id={statusId}
+        pending={isPending}
+        dirty={value !== savedValue}
+        saved={isSuccess}
+        error={error}
+      />
       {isError && (
         <Button
           type='button'

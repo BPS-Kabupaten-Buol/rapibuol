@@ -134,6 +134,7 @@ export function MemberActivityDialog({
       const { data } = await supabase
         .from('activities')
         .select(`*, unit:unit_measurement(name), assignor_team:teams(name)`)
+        .is('parent_id', null)
         .eq('user_id', userId)
         .order('date', { ascending: false })
         .order('start_time', { ascending: false })

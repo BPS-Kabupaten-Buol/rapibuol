@@ -12,6 +12,7 @@ import { getActivityAchievement } from '../lib/activity-achievement'
 import { ActivityDoneToggle } from './activity-done-toggle'
 import { ActivityProgress } from './activity-progress'
 import { DataTableRowActions } from './data-table-row-actions'
+import { SubtaskSummary } from './subtask-summary'
 
 function truncateUrl(url: string, maxLength = 30): string {
   try {
@@ -92,6 +93,7 @@ export const activitiesColumns = (
             >
               {row.getValue('description')}
             </span>
+            <SubtaskSummary activityId={row.original.id} />
           </div>
         </div>
       )

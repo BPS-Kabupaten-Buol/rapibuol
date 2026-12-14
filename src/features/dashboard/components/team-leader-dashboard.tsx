@@ -135,6 +135,7 @@ export default function TeamLeaderDashboard({ teams }: { teams: Team[] }) {
       const { data } = await supabase
         .from('activities')
         .select('*')
+        .is('parent_id', null)
         .in('user_id', memberIds)
         .lte('date', endStr)
         .or(buildActivityOverlapOr(startStr))

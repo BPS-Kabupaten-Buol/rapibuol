@@ -1,9 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { z } from 'zod'
 import { format } from 'date-fns'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/context/auth-provider'
@@ -38,7 +43,6 @@ import {
   type Activity,
   type ActivityQuadrant,
 } from '../data/schema'
-import { hasReachedActivityTarget } from '../lib/activity-achievement'
 import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
 import { ActivityProgress } from './activity-progress'
 import { RealizationInput } from './realization-input'
@@ -53,6 +57,8 @@ type ActivityMutateDrawerProps = {
   defaultQuadrant?: ActivityQuadrant | null
   /** Aktivitas sumber saat membuat salinan. */
   duplicateFrom?: Activity | null
+  parentActivity?: Activity | null
+  onSaved?: (activity: Activity) => void
 }
 
 const formSchema = z.object({
@@ -84,12 +90,19 @@ export function ActivitiesMutateDrawer({
   defaultDate,
   defaultQuadrant,
   duplicateFrom,
+  parentActivity,
+  onSaved,
 }: ActivityMutateDrawerProps) {
   const isUpdate = !!currentRow
   // Nilai awal: baris yang diubah, atau salinan aktivitas, atau form kosong.
   const source = currentRow ?? duplicateFrom ?? null
   const queryClient = useQueryClient()
   const { user } = useAuth()
+  const formId = useId()
+  const submissionPending = useRef(false)
+  const createMutationKey = ['create-activity', user?.id] as const
+  const creating =
+    useIsMutating({ mutationKey: createMutationKey, exact: true }) > 0
 
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery({
     queryKey: ['teams'],
@@ -102,7 +115,9 @@ export function ActivitiesMutateDrawer({
   })
 
   const createMutation = useMutation({
+    mutationKey: createMutationKey,
     mutationFn: createActivity,
+    retry: false,
     onMutate: async (newActivity) => {
       await queryClient.cancelQueries({ queryKey: ['activities', user?.id] })
       if (user) {
@@ -131,9 +146,7 @@ export function ActivitiesMutateDrawer({
         realization: newActivity.realization ?? 0,
         unit: newActivity.unit,
         assignor: newActivity.assignor,
-        is_done:
-          newActivity.is_done ||
-          hasReachedActivityTarget(newActivity.volume, newActivity.realization),
+        is_done: newActivity.is_done,
         user_id: newActivity.user_id,
         link_bukti_dukung: newActivity.link_bukti_dukung,
         coordinates: newActivity.coordinates,
@@ -143,14 +156,14 @@ export function ActivitiesMutateDrawer({
         updated_at: null,
       }
 
-      if (user) {
+      if (user && !newActivity.parent_id) {
         queryClient.setQueryData<Activity[]>(
           ['activities', user.id],
           (old = []) => [optimisticActivity, ...old]
         )
       }
 
-      if (user) {
+      if (user && !newActivity.parent_id) {
         const today = format(new Date(), 'yyyy-MM-dd')
         if (newActivity.date === today) {
           queryClient.setQueryData<Activity[]>(
@@ -213,6 +226,8 @@ export function ActivitiesMutateDrawer({
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['activities'] })
+      queryClient.invalidateQueries({ queryKey: ['subtasks'] })
+      queryClient.invalidateQueries({ queryKey: ['subtask-summary'] })
       queryClient.invalidateQueries({ queryKey: ['stats'] })
       queryClient.invalidateQueries({ queryKey: ['heatmap'] })
       queryClient.invalidateQueries({ queryKey: ['tasks_today'] })
@@ -234,6 +249,8 @@ export function ActivitiesMutateDrawer({
     }) => updateActivity(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['activities'] })
+      queryClient.invalidateQueries({ queryKey: ['subtasks'] })
+      queryClient.invalidateQueries({ queryKey: ['subtask-summary'] })
       queryClient.invalidateQueries({ queryKey: ['tasks_period'] })
       queryClient.invalidateQueries({ queryKey: ['tasks_today'] })
       queryClient.invalidateQueries({ queryKey: ['member-activities-full'] })
@@ -298,16 +315,18 @@ export function ActivitiesMutateDrawer({
     name: ['volume', 'realization'],
   })
 
-  useEffect(() => {
-    if (
-      hasReachedActivityTarget(target, realization) &&
-      !form.getValues('is_done')
-    ) {
-      form.setValue('is_done', true, { shouldDirty: true })
-    }
-  }, [target, realization, form])
-
   const onSubmit = (data: ActivityForm) => {
+    if (
+      !open ||
+      submissionPending.current ||
+      (!isUpdate &&
+        queryClient.isMutating({
+          mutationKey: createMutationKey,
+          exact: true,
+        }) > 0)
+    )
+      return
+
     if (!user) {
       toast.error('Anda harus masuk untuk membuat aktivitas')
       return
@@ -326,33 +345,32 @@ export function ActivitiesMutateDrawer({
       link_bukti_dukung: data.link_bukti_dukung || null,
       coordinates: data.coordinates || null,
       notes: data.notes?.trim() || null,
-      is_done:
-        data.is_done || hasReachedActivityTarget(data.volume, data.realization),
+      is_done: data.is_done,
       user_id: user.id,
     }
 
-    if (isUpdate && currentRow) {
-      updateMutation.mutate(
-        { id: currentRow.id, data: payload },
-        {
-          onSuccess: () => {
-            onOpenChange(false)
-            form.reset()
-          },
-        }
-      )
+    submissionPending.current = true
+    const callbacks = {
+      onSuccess: (saved: Activity) => {
+        onOpenChange(false)
+        if (isUpdate) onSaved?.(saved)
+        form.reset()
+      },
+      onSettled: () => {
+        submissionPending.current = false
+      },
+    }
+
+    if (currentRow) {
+      updateMutation.mutate({ id: currentRow.id, data: payload }, callbacks)
     } else {
       createMutation.mutate(
         {
           ...payload,
+          parent_id: parentActivity?.id ?? null,
           quadrant: defaultQuadrant ?? duplicateFrom?.quadrant ?? null,
         },
-        {
-          onSuccess: () => {
-            onOpenChange(false)
-            form.reset()
-          },
-        }
+        callbacks
       )
     }
   }
@@ -360,11 +378,13 @@ export function ActivitiesMutateDrawer({
   useEffect(() => {
     if (!open) form.reset()
   }, [open, form])
+  const saving = isUpdate ? updateMutation.isPending : creating
 
   return (
     <Sheet
       open={open}
       onOpenChange={(v) => {
+        if (!v && (submissionPending.current || saving)) return
         onOpenChange(v)
         form.reset()
       }}
@@ -373,7 +393,7 @@ export function ActivitiesMutateDrawer({
         <SheetHeader className='text-start'>
           <SheetTitle>
             {isUpdate ? 'Perbarui' : duplicateFrom ? 'Duplikat' : 'Buat'}{' '}
-            Aktivitas
+            {parentActivity || currentRow?.parent_id ? 'Subtask' : 'Aktivitas'}
           </SheetTitle>
           <SheetDescription>
             {isUpdate
@@ -386,12 +406,14 @@ export function ActivitiesMutateDrawer({
         </SheetHeader>
         <Form {...form}>
           <form
-            id='activities-form'
-            onSubmit={form.handleSubmit(onSubmit)}
+            id={formId}
+            aria-busy={saving}
+            onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
             onKeyDown={(event) => {
               if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
                 event.preventDefault()
-                event.currentTarget.requestSubmit()
+                if (!saving && !submissionPending.current)
+                  event.currentTarget.requestSubmit()
               }
             }}
             className='flex-1 space-y-4 overflow-y-auto px-4 py-2'
@@ -625,7 +647,7 @@ export function ActivitiesMutateDrawer({
                   <FormControl>
                     <Checkbox
                       checked={field.value}
-                      disabled={hasReachedActivityTarget(target, realization)}
+                      disabled={!!parentActivity?.is_done}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
@@ -659,10 +681,18 @@ export function ActivitiesMutateDrawer({
         </Form>
         <SheetFooter className='gap-2 pt-2'>
           <SheetClose asChild>
-            <Button variant='outline'>Tutup</Button>
+            <Button variant='outline' disabled={saving}>
+              Tutup
+            </Button>
           </SheetClose>
-          <Button form='activities-form' type='submit'>
-            Simpan
+          <Button form={formId} type='submit' disabled={saving}>
+            {saving && (
+              <Loader2
+                className='size-4 motion-safe:animate-spin'
+                aria-hidden='true'
+              />
+            )}
+            {saving ? 'Menyimpan…' : 'Simpan'}
           </Button>
         </SheetFooter>
       </SheetContent>

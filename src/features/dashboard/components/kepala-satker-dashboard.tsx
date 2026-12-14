@@ -126,6 +126,7 @@ export default function KepalaSatkerDashboard() {
         const { data } = await supabase
           .from('activities')
           .select('*, assignor_team:teams(name)')
+          .is('parent_id', null)
           .lte('date', endStr)
           .or(buildActivityOverlapOr(startStr))
         return (data ?? []) as unknown as SatkerActivity[]
@@ -144,6 +145,7 @@ export default function KepalaSatkerDashboard() {
       const { data } = await supabase
         .from('activities')
         .select('*, assignor_team:teams(name)')
+        .is('parent_id', null)
         .gte('date', startStr)
         .lte('date', endStr)
       return data || []

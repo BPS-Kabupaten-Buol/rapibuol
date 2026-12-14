@@ -39,9 +39,14 @@ export function DataTableBulkActions<TData>({
   const selectedIds = selectedActivities.map((activity) => activity.id)
 
   const statusMutation = useMutation({
-    mutationFn: (isDone: boolean) => updateActivitiesStatus(selectedIds, isDone),
+    mutationFn: (isDone: boolean) =>
+      updateActivitiesStatus(selectedIds, isDone),
     onSuccess: (_data, isDone) => {
       queryClient.invalidateQueries({ queryKey: ['activities'] })
+      queryClient.invalidateQueries({ queryKey: ['subtasks'] })
+      queryClient.invalidateQueries({ queryKey: ['subtask-summary'] })
+      queryClient.invalidateQueries({ queryKey: ['tasks_period'] })
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
       toast.success(
         `Status ${selectedActivities.length} aktivitas diubah menjadi "${isDone ? 'Selesai' : 'Belum Selesai'}".`
       )

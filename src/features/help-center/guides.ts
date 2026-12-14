@@ -119,7 +119,8 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         steps: [
           'Di Aktivitas, pilih Buat atau tombol + di ponsel. Isi Deskripsi dan Tanggal. Untuk kegiatan beberapa hari, isi Tanggal Berakhir. Isi Waktu Mulai dan Waktu Selesai jika ada jam yang perlu dicatat.',
           'Tambahkan Target dan Satuan jika pekerjaan bisa dihitung. Isi Tim Pemberi Tugas, tautan bukti dukung, koordinat, atau catatan sesuai kebutuhan. Masukkan koordinat sebagai pasangan lintang dan bujur.',
-          'Simpan formulir. Untuk memperbaiki catatan, buka detail dan pilih Ubah atau gunakan menu titik tiga. Gunakan Duplikat untuk menyalin isian ke aktivitas baru, lalu periksa jadwal dan simpan sebagai catatan terpisah.',
+          'Pilih Simpan. Tunggu tulisan Menyimpan… hilang. Jika simpan gagal, periksa pesan yang muncul lalu coba lagi.',
+          'Untuk mengubah pengaturan aktivitas, buka detail dan pilih Edit Detail atau gunakan menu titik tiga. Gunakan Duplikat untuk menyalin isian ke aktivitas baru, lalu periksa jadwal dan simpan sebagai catatan terpisah.',
         ],
         images: [
           [
@@ -139,14 +140,43 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Perbarui jumlah pekerjaan yang sudah dikerjakan dan cek capaian tanpa membuka formulir ubah.',
         to: '/activities',
         steps: [
-          'Buka detail aktivitas. Isi Realisasi dengan angka nol atau lebih, atau gunakan tombol − dan +. Perubahan disimpan otomatis. Tunggu proses simpan selesai sebelum berpindah.',
-          'Capaian membandingkan Realisasi dengan Target jika target lebih dari nol. Aktivitas otomatis ditandai selesai saat realisasi mencapai target. Gunakan kontrol status untuk menandai selesai atau belum selesai secara manual.',
-          'Tulis kendala atau informasi tambahan di Catatan. Perubahan catatan juga tersimpan otomatis. Gunakan tautan Bukti dukung atau Koordinat di detail jika sudah diisi.',
+          'Buka detail aktivitas. Isi Realisasi dengan angka nol atau lebih, atau gunakan tombol − dan +. Jika Target lebih dari nol, baris capaian menampilkan perbandingan realisasi dengan target.',
+          'Centang aktivitas di samping judul untuk menandainya selesai pada persentase capaian berapa pun. Klik centangnya lagi untuk membuka kembali aktivitas.',
+          'Isi Catatan jika perlu. Catatan dan realisasi tersimpan otomatis dan menampilkan status Tersimpan setelah berhasil. Gunakan Edit Detail untuk membuka pengaturan aktivitas lainnya.',
         ],
         images: [
           [
             'detail-aktivitas',
-            'Detail aktivitas dengan status, jadwal, catatan, realisasi, dan capaian.',
+            'Detail aktivitas dengan jadwal, catatan, realisasi, serta status penyimpanan.',
+          ],
+        ],
+      },
+      {
+        id: 'subtask',
+        title: 'Kelola dan urutkan subtask',
+        description:
+          'Pecah aktivitas menjadi langkah kecil, centang satu per satu, dan ubah urutannya dengan drag and drop.',
+        to: '/activities',
+        steps: [
+          'Buka detail aktivitas induk dari Aktivitas atau Board. Pilih Tambah subtask, ketik namanya, lalu pilih Tambah atau tekan Enter. Jika induknya sudah selesai, buka kembali sebelum menambah subtask.',
+          'Centang lingkaran di samping nama subtask untuk menandainya selesai. Centang induk untuk menyelesaikan semua subtask sekaligus. Membuka kembali induk mempertahankan centang subtask, yang bisa diubah satu per satu.',
+          'Jika ada lebih dari lima subtask, pilih Lihat … subtask lainnya untuk membuka daftar lengkap. Pilih Ringkas daftar untuk kembali ke lima baris pertama.',
+          'Seret pegangan titik di kiri baris, lalu lepas saat garis hijau menunjukkan posisi yang diinginkan. Dengan keyboard, fokuskan pegangan lalu tekan panah atas atau bawah. Tunggu hingga penyimpanan urutan selesai.',
+          'Klik nama subtask untuk mengubah namanya. Klik panah di kanan untuk membuka detailnya, lalu pilih Edit Detail untuk mengubah jadwal, target, atau informasi lainnya.',
+          'Untuk menghapus dari daftar, buka menu titik tiga pada baris subtask, pilih Hapus subtask, lalu konfirmasi.',
+        ],
+        images: [
+          [
+            'subtask-daftar',
+            'Daftar subtask pada aktivitas induk menampilkan jumlah selesai, pegangan geser, dan tombol Tambah subtask.',
+          ],
+          [
+            'subtask-urut',
+            'Garis hijau menunjukkan posisi baru saat pegangan subtask diseret.',
+          ],
+          [
+            'subtask-hapus',
+            'Menu titik tiga menyediakan Hapus subtask langsung dari daftar induk.',
           ],
         ],
       },

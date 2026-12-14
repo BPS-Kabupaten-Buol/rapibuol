@@ -16,11 +16,13 @@ export function ActivityProgress({
   realization,
   unitName,
   className,
+  variant = 'default',
 }: {
   target: number | null | undefined
   realization: number | null | undefined
   unitName?: string | null
   className?: string
+  variant?: 'default' | 'detail'
 }) {
   if (target == null || target <= 0) return null
 
@@ -31,10 +33,23 @@ export function ActivityProgress({
   const level = getAchievementLevel(percentage)
 
   return (
-    <div className={cn('min-w-0 space-y-1.5', className)}>
-      <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs'>
+    <div
+      className={cn(
+        'min-w-0',
+        variant === 'detail' ? 'flex flex-col gap-1.5' : 'space-y-1.5',
+        className
+      )}
+    >
+      <div
+        className={cn(
+          'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs',
+          variant === 'detail' && 'order-last'
+        )}
+      >
         <span className='min-w-0 [overflow-wrap:anywhere] text-muted-foreground'>
-          {actualLabel} / {targetLabel}
+          {actualLabel}
+          {variant === 'detail' ? ' dari ' : ' / '}
+          {targetLabel}
           {unitName ? ` ${unitName}` : ''}
         </span>
         <span className='shrink-0 font-medium text-foreground tabular-nums'>
@@ -54,7 +69,9 @@ export function ActivityProgress({
           <div
             className={cn(
               'h-full rounded-full',
-              level && PROGRESS_COLORS[level]
+              variant === 'detail'
+                ? 'bg-primary'
+                : level && PROGRESS_COLORS[level]
             )}
             style={{ width: `${Math.min(100, percentage)}%` }}
           />

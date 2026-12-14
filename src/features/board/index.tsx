@@ -43,6 +43,7 @@ import {
 } from '@/features/activities/components/activities-provider'
 import { ActivityDoneToggle } from '@/features/activities/components/activity-done-toggle'
 import { ActivityProgress } from '@/features/activities/components/activity-progress'
+import { SubtaskSummary } from '@/features/activities/components/subtask-summary'
 import {
   type Activity,
   type ActivityQuadrant,
@@ -110,6 +111,7 @@ function BoardCard({
           >
             {activity.description}
           </p>
+          <SubtaskSummary activityId={activity.id} />
 
           <div className='mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground'>
             <span className='inline-flex min-w-0 items-start gap-1'>

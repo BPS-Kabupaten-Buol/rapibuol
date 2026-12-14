@@ -45,16 +45,16 @@ export function ActivitiesProvider({
   const [selectionMode, setSelectionMode] = useState(false)
   const { mutate: toggle } = useToggleActivityDone()
 
-  // Drawer detail memegang salinan aktivitas, jadi centangnya disamakan di sini
-  // supaya langsung berubah tanpa menutup drawer.
-  // shortcut: salinan drawer tidak ikut rollback kalau request gagal, tambahkan saat perlu.
   const toggleDone = (activity: Activity) => {
-    toggle(activity)
-    setDetailActivity((current) =>
-      current?.id === activity.id
-        ? { ...current, is_done: !current.is_done }
-        : current
-    )
+    toggle(activity, {
+      onSuccess: (updated) => {
+        setDetailActivity((current) =>
+          current?.id === updated.id
+            ? { ...current, is_done: updated.is_done }
+            : current
+        )
+      },
+    })
   }
 
   return (

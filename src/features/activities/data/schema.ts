@@ -17,6 +17,7 @@ export const activityQuantitiesSchema = z.object({
 
 export const activitySchema = z.object({
   id: z.number(),
+  parent_id: z.number().nullish(),
   description: z.string(),
   date: z.string(),
   end_date: z.string().nullable(),
@@ -43,6 +44,7 @@ export const activitySchema = z.object({
 export type Activity = z.infer<typeof activitySchema>
 
 export type CreateActivityInput = {
+  parent_id?: number | null
   description: string
   date: string
   end_date: string | null

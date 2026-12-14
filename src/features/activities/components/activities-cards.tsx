@@ -31,6 +31,7 @@ import { getActivityCalendarUrl } from '../lib/google-calendar-link'
 import { useActivities } from './activities-provider'
 import { ActivityDoneToggle } from './activity-done-toggle'
 import { ActivityProgress } from './activity-progress'
+import { SubtaskSummary } from './subtask-summary'
 
 interface ActivitiesCardsProps {
   table: Table<Activity>
@@ -235,6 +236,7 @@ export function ActivitiesCards({ table, teams, units }: ActivitiesCardsProps) {
               >
                 {activity.description}
               </p>
+              <SubtaskSummary activityId={activity.id} />
 
               {activity.notes && (
                 <p className='line-clamp-2 text-sm break-words whitespace-pre-line text-muted-foreground'>

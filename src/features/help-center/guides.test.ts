@@ -15,6 +15,7 @@ test('help topics follow role permissions and team leadership independently', ()
     'masuk',
     'dashboard-saya',
     'catat-aktivitas',
+    'subtask',
     'google-tasks',
     'kalender',
     'board',
@@ -56,6 +57,12 @@ test('help search matches words from steps and only uses visible guides', () => 
   )
   assert.ok(
     !common.some((guide) => matchesGuide(guide, 'Manage Roles & Teams'))
+  )
+  assert.deepEqual(
+    common
+      .filter((guide) => matchesGuide(guide, 'drag and drop'))
+      .map(({ id }) => id),
+    ['subtask']
   )
 })
 

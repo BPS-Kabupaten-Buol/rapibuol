@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { format } from 'date-fns'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { deleteActivity } from '@/features/activities/api/activities'
 import { GoogleTasksImportDialog } from '@/features/google-tasks/components/google-tasks-import-dialog'
+import { type Activity } from '../data/schema'
 import { openActivityDrawerHistory } from '../lib/drawer-history'
 import { ActivitiesImportDialog } from './activities-import-dialog'
 import { ActivitiesMutateDrawer } from './activities-mutate-drawer'
@@ -26,6 +27,9 @@ export function ActivitiesDialogs() {
     setDuplicateFrom,
   } = useActivities()
   const queryClient = useQueryClient()
+  const [subtaskParent, setSubtaskParent] = useState<Activity | null>(null)
+  const activeParent =
+    detailActivity?.parent_id === subtaskParent?.id ? subtaskParent : null
   const { history } = useRouter()
   const drawerOpen = !!detailActivity || open === 'create' || open === 'update'
   const closeDrawer = useEffectEvent(() => {
@@ -33,22 +37,39 @@ export function ActivitiesDialogs() {
     setOpen(null)
     setCurrentRow(null)
     setDuplicateFrom(null)
+    setSubtaskParent(null)
   })
   useEffect(() => {
     if (drawerOpen) return openActivityDrawerHistory(history, closeDrawer)
   }, [drawerOpen, history])
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => deleteActivity(id),
-    onSuccess: () => {
+    mutationFn: (activity: Activity) => deleteActivity(activity.id),
+    onSuccess: (_result, deleted) => {
+      if (deleted.parent_id != null) {
+        queryClient.setQueryData<Activity[]>(
+          ['subtasks', deleted.parent_id],
+          (items) => items?.filter((item) => item.id !== deleted.id)
+        )
+      }
       queryClient.invalidateQueries({ queryKey: ['activities'] })
+      queryClient.invalidateQueries({ queryKey: ['subtasks'] })
+      queryClient.invalidateQueries({ queryKey: ['subtask-summary'] })
       queryClient.invalidateQueries({ queryKey: ['tasks_period'] })
       queryClient.invalidateQueries({ queryKey: ['stats'] })
       queryClient.invalidateQueries({ queryKey: ['heatmap'] })
-      toast.success('Aktivitas berhasil dihapus')
+      toast.success(
+        deleted.parent_id == null
+          ? 'Aktivitas berhasil dihapus'
+          : 'Subtask berhasil dihapus'
+      )
     },
-    onError: () => {
-      toast.error('Gagal menghapus aktivitas')
+    onError: (_error, activity) => {
+      toast.error(
+        activity.parent_id == null
+          ? 'Gagal menghapus aktivitas'
+          : 'Gagal menghapus subtask'
+      )
     },
   })
 
@@ -57,16 +78,27 @@ export function ActivitiesDialogs() {
       <ActivityDetailDrawer
         open={!!detailActivity}
         onOpenChange={(isOpen) => {
-          if (!isOpen) setDetailActivity(null)
+          if (!isOpen) {
+            setDetailActivity(null)
+            setSubtaskParent(null)
+          }
         }}
         activity={detailActivity}
+        parentActivity={activeParent}
+        onBackToParent={() => setDetailActivity(activeParent)}
+        onOpenSubtask={(activity) => {
+          setSubtaskParent(detailActivity)
+          setDetailActivity(activity)
+        }}
         onEdit={(activity) => {
           setDetailActivity(null)
           setCurrentRow(activity)
           setOpen('update')
         }}
         onDelete={(activity) => {
-          setDetailActivity(null)
+          setDetailActivity((current) =>
+            current?.id === activity.id ? null : current
+          )
           setCurrentRow(activity)
           setOpen('delete')
         }}
@@ -83,9 +115,7 @@ export function ActivitiesDialogs() {
         }}
         onRealizationSaved={(activity, realization) => {
           setDetailActivity((current) =>
-            current?.id === activity.id
-              ? { ...current, realization, is_done: activity.is_done }
-              : current
+            current?.id === activity.id ? { ...current, realization } : current
           )
         }}
       />
@@ -96,10 +126,16 @@ export function ActivitiesDialogs() {
         onOpenChange={() => {
           setOpen(null)
           setDuplicateFrom(null)
+          if (duplicateFrom?.parent_id === subtaskParent?.id && subtaskParent) {
+            setDetailActivity(subtaskParent)
+          }
         }}
         defaultDate={defaultDate ?? undefined}
         defaultQuadrant={defaultQuadrant}
         duplicateFrom={duplicateFrom}
+        parentActivity={
+          duplicateFrom?.parent_id === subtaskParent?.id ? subtaskParent : null
+        }
       />
 
       <ActivitiesImportDialog
@@ -120,37 +156,80 @@ export function ActivitiesDialogs() {
             open={open === 'update'}
             onOpenChange={() => {
               setOpen(null)
+              if (
+                currentRow.parent_id &&
+                currentRow.parent_id === subtaskParent?.id
+              ) {
+                setDetailActivity(currentRow)
+                setCurrentRow(null)
+                return
+              }
               setTimeout(() => {
                 setCurrentRow(null)
               }, 500)
             }}
+            onSaved={(saved) => {
+              if (saved.parent_id && saved.parent_id === subtaskParent?.id) {
+                setDetailActivity(saved)
+              }
+            }}
             currentRow={currentRow}
+            parentActivity={
+              currentRow.parent_id === subtaskParent?.id ? subtaskParent : null
+            }
           />
 
           <ConfirmDialog
             key='activity-delete'
             destructive
             open={open === 'delete'}
-            onOpenChange={() => {
-              setOpen('delete')
-              setTimeout(() => {
-                setCurrentRow(null)
-              }, 500)
+            onOpenChange={(isOpen) => {
+              if (isOpen || deleteMutation.isPending) return
+              setOpen(null)
+              setCurrentRow(null)
+              if (
+                !detailActivity &&
+                currentRow.parent_id &&
+                currentRow.parent_id === subtaskParent?.id
+              ) {
+                setDetailActivity(currentRow)
+              }
             }}
             handleConfirm={() => {
-              deleteMutation.mutate(currentRow.id)
-              setOpen(null)
-              setTimeout(() => {
-                setCurrentRow(null)
-              }, 500)
+              deleteMutation.mutate(currentRow, {
+                onSuccess: () => {
+                  setOpen(null)
+                  setCurrentRow(null)
+                  if (
+                    !detailActivity &&
+                    currentRow.parent_id &&
+                    currentRow.parent_id === subtaskParent?.id
+                  ) {
+                    setDetailActivity(subtaskParent)
+                  }
+                },
+              })
             }}
+            isLoading={deleteMutation.isPending}
+            cancelBtnText='Batal'
             className='max-w-md'
-            title={`Hapus aktivitas ini?`}
+            title={
+              currentRow.parent_id
+                ? 'Hapus subtask ini?'
+                : 'Hapus aktivitas ini?'
+            }
             desc={
               <>
-                Anda akan menghapus aktivitas{' '}
+                Anda akan menghapus{' '}
+                {currentRow.parent_id ? 'subtask' : 'aktivitas'}{' '}
                 <span className='font-bold'>{currentRow.description}</span>{' '}
                 <br />
+                {!currentRow.parent_id && (
+                  <>
+                    Subtask yang terkait juga akan dihapus.
+                    <br />
+                  </>
+                )}
                 Tindakan ini tidak dapat dibatalkan.
               </>
             }

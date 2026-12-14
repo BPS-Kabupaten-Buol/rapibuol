@@ -129,12 +129,14 @@ export default function UserDashboard({ userId }: { userId: string }) {
         supabase
           .from('activities')
           .select('id', { count: 'exact' })
+          .is('parent_id', null)
           .eq('user_id', userId)
           .lte('date', endStr)
           .or(buildActivityOverlapOr(startStr)),
         supabase
           .from('activities')
           .select('id', { count: 'exact' })
+          .is('parent_id', null)
           .eq('user_id', userId)
           .eq('is_done', true)
           .lte('date', endStr)
@@ -174,6 +176,7 @@ export default function UserDashboard({ userId }: { userId: string }) {
       const { data } = await supabase
         .from('activities')
         .select('id, date, end_date')
+        .is('parent_id', null)
         .eq('user_id', userId)
         .lte('date', todayStr)
         .or(buildActivityOverlapOr(heatmapStartStr))
@@ -227,6 +230,7 @@ export default function UserDashboard({ userId }: { userId: string }) {
       const { data, error } = await supabase
         .from('activities')
         .select(`*, unit_info:unit_measurement(name)`)
+        .is('parent_id', null)
         .eq('user_id', userId)
         .lte('date', endStr)
         .or(buildActivityOverlapOr(startStr))

@@ -1,3 +1,5 @@
+import { createActivityValueSaver } from './save-activity-value.ts'
+
 export function parseRealization(value: string): number | null {
   if (value.trim() === '') return null
   const number = Number(value)
@@ -12,18 +14,10 @@ export function createRealizationSaver(
   initial: number,
   save: (value: number) => Promise<unknown>
 ) {
-  let saved = initial
-  let queue = Promise.resolve()
+  const saveValue = createActivityValueSaver(initial, save)
   return (value: number): Promise<void> => {
-    const attempt = queue.then(async () => {
-      if (!Number.isFinite(value) || value < 0)
-        throw new Error('Realisasi tidak valid')
-      if (value === saved) return
-      await save(value)
-      saved = value
-    })
-    // Kegagalan satu request tidak menghalangi perubahan atau percobaan berikutnya.
-    queue = attempt.catch(() => undefined)
-    return attempt
+    if (!Number.isFinite(value) || value < 0)
+      return Promise.reject(new Error('Realisasi tidak valid'))
+    return saveValue(value)
   }
 }
