@@ -23,7 +23,7 @@ Supabase.
 Jalankan [migrasi RK](./docs/migrations/2026-12-22-kip-rencana-kinerja.sql)
 satu kali di Supabase SQL Editor sebelum memakai fitur ini.
 
-1. Di **Aktivitas → RK KiPApp**, pilih JSON hasil **Ekspor RK** dari ekstensi.
+1. Di **Aktivitas → RK KiPApp**, pilih CSV atau JSON dari **Ekspor RK** di ekstensi.
    Pastikan pegawai dan periode benar. Tinjau perubahan lalu simpan. Mengimpor
    ulang memperbarui RK yang sama tanpa menghapus RK lain.
 2. Saat membuat atau mengubah aktivitas, pilih RK yang mencakup semua tanggal
@@ -31,9 +31,39 @@ satu kali di Supabase SQL Editor sebelum memakai fitur ini.
    kecuali diisi manual. Jika target kosong, nol, atau hasilnya melebihi 100%,
    isi progres KiPApp sendiri tanpa mengubah realisasi asli.
 3. Klik **Pilih**, centang aktivitas dalam satu periode, lalu gunakan ikon
-   **Ekspor aktivitas → KiPApp (.json)** di bilah bawah. Tinjau dan unduh.
+   **Ekspor aktivitas → KiPApp (CSV / JSON)** di bilah bawah. Tinjau dan unduh
+   CSV untuk Excel atau JSON untuk dipakai langsung. Keduanya dapat dibaca
+   melalui **Impor RapiBuol** di KiPApp. Untuk CSV, gunakan UTF-8, pemisah
+   titik koma atau koma, tanggal `YYYY-MM-DD`, dan jam `HH:mm`. Jangan ubah
+   judul kolom, ID, atau periode. Saat membuka CSV di Excel, pilih tipe teks
+   untuk kolom ID agar digit awal tidak hilang.
    File berisi data pekerjaan dan tautan bukti. Simpan secara aman. Tidak ada
    data yang dikirim atau diajukan ke KiPApp.
+
+## Impor Presensi BPS
+
+Di **KiPApp → Pelaksanaan → Add → List Aktivitas → Presensi**, gunakan ekstensi
+untuk mengekspor CSV atau JSON. Buka **Aktivitas → Presensi** di RapiBuol,
+pilih berkas milik Anda sendiri, periksa periode dan centang log yang ingin
+Anda simpan. Log masuk dan pulang tidak dicentang otomatis. Jam catat disimpan
+di catatan, bukan sebagai jam kerja. Aktivitas baru belum ditandai selesai.
+
+KiPApp tidak memberikan ID log. Untuk akun yang sama, tanggal, jam catat, dan
+deskripsi yang sama dihitung satu kali, termasuk saat berganti format berkas.
+Aktivitas manual tidak dicocokkan. Jika log sumber diedit, tinjau sebelum impor.
+Gunakan migrasi [ID eksternal](./docs/migrations/2026-11-10-activity-external-id.sql)
+dan [catatan](./docs/migrations/2026-11-12-activity-notes.sql) jika belum terpasang.
+
+## Tetapkan satu RK untuk beberapa aktivitas
+
+Jalankan [migrasi pemetaan massal](./docs/migrations/2026-12-22-kip-assign-activities.sql)
+setelah migrasi RK. Di **Aktivitas → Pilih**, centang aktivitas lalu klik
+**Tetapkan RK** (di ponsel: **RK**) pada bilah bawah. Pilih RK yang mencakup
+seluruh tanggal, termasuk tanggal selesai. Jika tidak ada pilihan, periksa
+periode RK yang diimpor atau pilih aktivitas per periode.
+
+Tinjau daftar sebelum menyimpan. Penggantian RK lama perlu konfirmasi.
+Aktivitas dengan RK yang sama dilewati. Capaian, progres dan status tidak berubah.
 
 ## Identitas Visual
 

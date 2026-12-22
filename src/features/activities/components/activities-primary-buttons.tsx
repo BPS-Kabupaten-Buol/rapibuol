@@ -1,13 +1,15 @@
 import { CloudDownload, Plus, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ImportPresensi } from '@/features/kipapp/components/import-presensi'
 import { ImportRK } from '@/features/kipapp/components/import-rk'
 import { useActivities } from './activities-provider'
 
 export function ActivitiesPrimaryButtons() {
   const { setOpen, setDefaultDate, setDefaultQuadrant } = useActivities()
   return (
-    <div className='flex min-w-0 gap-2'>
+    <div className='flex min-w-0 flex-wrap gap-2'>
       <ImportRK />
+      <ImportPresensi />
       <Button
         variant='outline'
         className='min-w-0 shrink-0 gap-1'

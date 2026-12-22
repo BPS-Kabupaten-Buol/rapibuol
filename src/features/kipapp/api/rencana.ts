@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/auth-provider'
-import { type Plan, type SavedPlan } from '../lib/rencana'
+import type { Activity } from '@/features/activities/data/schema'
+import { type Plan, type SavedPlan, assignmentRows } from '../lib/rencana'
 
 export function usePlans(enabled: boolean) {
   const { user } = useAuth()
@@ -27,6 +28,19 @@ export function usePlans(enabled: boolean) {
       }
     },
   })
+}
+
+export async function assignPlan(activities: Activity[], plan: SavedPlan) {
+  const { data, error } = await supabase.rpc('assign_activity_rk', {
+    p_plan_id: plan.id,
+    p_rows: assignmentRows(activities, plan),
+  })
+  if (error?.code === 'PGRST202')
+    throw new Error(
+      'Pemetaan RK belum tersedia. Jalankan migrasi 2026-12-22-kip-assign-activities.sql di Supabase.'
+    )
+  if (error) throw error
+  return data as number
 }
 
 export async function importPlans(plans: Plan[]) {

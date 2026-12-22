@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { format, isValid, parse } from 'date-fns'
 import { id } from 'date-fns/locale'
+import type { Activity } from '../../activities/data/schema.ts'
+import { readPlansCsv } from './csv.ts'
 
 const row = z.strictObject({
   kip_rk_id: z.string().regex(/^\d{1,32}$/),
@@ -25,28 +27,17 @@ export type Plan = z.infer<typeof row> & {
 }
 export type SavedPlan = Plan & { id: string }
 
-export function parsePlans(json: string, userId: string): Plan[] {
-  const parsed = fileSchema.safeParse(JSON.parse(json))
+export function parsePlans(source: string, userId: string): Plan[] {
+  const input = source.trimStart()
+  const parsed = fileSchema.safeParse(
+    input.startsWith('{') ? JSON.parse(input) : readPlansCsv(input)
+  )
   if (!parsed.success)
     throw new Error(
-      'Gunakan berkas JSON Ekspor RK KiPApp versi 1 berisi 1–1.000 RK.'
+      'Gunakan berkas CSV atau JSON Ekspor RK KiPApp berisi 1–1.000 RK.'
     )
   const { tahun, periode, rencana_kinerja } = parsed.data
-  const range =
-    /^(\d{1,2} [a-z]+)\s*[-–]\s*(\d{1,2} [a-z]+)(?: \([^()]+\))?$/i.exec(
-      periode
-    )
-  if (!range) throw new Error('Rentang periode SKP tidak dikenali.')
-  const date = (day: string) => {
-    const value = parse(`${day} ${tahun}`, 'd MMMM yyyy', new Date(0), {
-      locale: id,
-    })
-    if (!isValid(value)) throw new Error('Tanggal periode SKP tidak valid.')
-    return format(value, 'yyyy-MM-dd')
-  }
-  const mulai = date(range[1])
-  const selesai = date(range[2])
-  if (selesai < mulai) throw new Error('Periode SKP terbalik.')
+  const { mulai, selesai } = periodDates(tahun, periode)
   if (
     new Set(rencana_kinerja.map((r) => r.kip_rk_id)).size !==
     rencana_kinerja.length
@@ -63,9 +54,73 @@ export function parsePlans(json: string, userId: string): Plan[] {
   }))
 }
 
+export function periodDates(tahun: number, periode: string) {
+  const range =
+    /^(\d{1,2} [a-z]+)\s*[-–]\s*(\d{1,2} [a-z]+)(?: \([^()]+\))?$/i.exec(
+      periode
+    )
+  if (!range) throw new Error('Rentang periode SKP tidak dikenali.')
+  const date = (day: string) => {
+    const value = parse(`${day} ${tahun}`, 'd MMMM yyyy', new Date(0), {
+      locale: id,
+    })
+    if (!isValid(value)) throw new Error('Tanggal periode SKP tidak valid.')
+    return format(value, 'yyyy-MM-dd')
+  }
+  const mulai = date(range[1])
+  const selesai = date(range[2])
+  if (selesai < mulai) throw new Error('Periode SKP terbalik.')
+  return { mulai, selesai }
+}
+
 export function covers(plan: Plan, start: string, end: string | null) {
   const last = end || start
   return plan.mulai <= start && start <= last && last <= plan.selesai
+}
+
+const isoDay = z.iso.date()
+
+export function eligiblePlans(
+  activities: Activity[],
+  plans: SavedPlan[],
+  userId: string
+) {
+  if (!activities.length) return []
+  let first = activities[0].date
+  let last = first
+  const seen = new Set<number>()
+  for (const activity of activities) {
+    const { id, date, end_date } = activity
+    const end = end_date ?? date
+    if (
+      activity.user_id !== userId ||
+      activity.parent_id != null ||
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      seen.has(id) ||
+      !isoDay.safeParse(date).success ||
+      !isoDay.safeParse(end).success ||
+      end < date
+    )
+      return []
+    seen.add(id)
+    if (date < first) first = date
+    if (end > last) last = end
+  }
+  return plans.filter(
+    (plan) => plan.user_id === userId && covers(plan, first, last)
+  )
+}
+
+export function assignmentRows(activities: Activity[], plan: SavedPlan) {
+  return activities
+    .filter((a) => a.kip_rk_id !== plan.id)
+    .map(({ id, date, end_date, kip_rk_id }) => ({
+      id,
+      date,
+      end_date,
+      kip_rk_id: kip_rk_id ?? null,
+    }))
 }
 
 export function comparePlans(plans: Plan[], saved: SavedPlan[]) {

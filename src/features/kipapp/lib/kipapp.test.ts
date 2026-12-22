@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Activity } from '../../activities/data/schema.ts'
+import { activitiesCsv, readActivitiesCsv } from './csv.ts'
 import { previewKip } from './export.ts'
-import { parsePlans, comparePlans } from './rencana.ts'
+import { parsePresensi, presensiActivity } from './presensi.ts'
+import {
+  assignmentRows,
+  eligiblePlans,
+  parsePlans,
+  comparePlans,
+} from './rencana.ts'
 
 const input = {
   version: 1,
@@ -17,6 +24,79 @@ const input = {
     },
   ],
 }
+const log = {
+  tanggal: '2026-07-01',
+  jamCatat: '08:15',
+  deskripsi: 'Survei; "data"',
+}
+const pack = (presensi: unknown[]) =>
+  JSON.stringify({
+    version: 1,
+    tahun: input.tahun,
+    periode: input.periode,
+    presensi,
+  })
+
+test('Presensi CSV dan JSON menghasilkan log yang sama tanpa membuat jam kerja atau status selesai', async () => {
+  const json = await parsePresensi(pack([log]))
+  const csv = await parsePresensi(
+    `\uFEFFTahun;Periode SKP;Tanggal;Jam Catat;Deskripsi\r\n2026;${input.periode};1/7/2026;8:15:00;"Survei; ""data"""`
+  )
+  assert.deepEqual(csv, json)
+  const row = presensiActivity(json.rows[0], 'owner')
+  assert.equal(row.user_id, 'owner')
+  assert.equal(row.description, log.deskripsi)
+  assert.equal(row.date, log.tanggal)
+  assert.match(row.notes ?? '', /08:15/)
+  assert.deepEqual(
+    [row.start_time, row.end_time, row.is_done],
+    [null, null, false]
+  )
+})
+
+test('Presensi menggabungkan pengulangan, bukan kegiatan berbeda pada jam yang sama', async () => {
+  const file = await parsePresensi(
+    pack([
+      log,
+      { ...log, deskripsi: ' Survei;  "data" ' },
+      { ...log, deskripsi: 'Rapat tim' },
+      { ...log, jamCatat: '08:16' },
+      { ...log, tanggal: '2026-09-30' },
+      { ...log, deskripsi: 'Presensi pulang' },
+      { ...log, deskripsi: 'PRESENSI MASUK' },
+    ])
+  )
+  assert.equal(file.repeated, 1)
+  assert.equal(new Set(file.rows.map((row) => row.externalId)).size, 6)
+  assert.deepEqual(
+    file.rows.filter((row) => row.attendance).map((r) => r.deskripsi),
+    ['Presensi pulang', 'PRESENSI MASUK']
+  )
+})
+
+test('Presensi menolak seluruh berkas jika periode, tanggal, jam, atau sumber tidak sesuai', async () => {
+  await assert.rejects(parsePresensi(JSON.stringify(input)), /Presensi/)
+  for (const invalid of [
+    { tanggal: '2026-06-30' },
+    { tanggal: '2026-09-31' },
+    { tanggal: '2026-10-01' },
+    { jamCatat: '24:00' },
+    { deskripsi: '   ' },
+    { user_id: 'lain' },
+  ]) {
+    await assert.rejects(
+      parsePresensi(pack([log, { ...log, ...invalid }])),
+      /Log ke-2/
+    )
+  }
+  await assert.rejects(
+    parsePresensi(
+      `Tahun,Periode SKP,Tanggal,Jam Catat,Deskripsi\n2026,${input.periode},2026-07-01,08:15,A\n2026,Lainnya,2026-07-02,08:15,B`
+    ),
+    /periode/
+  )
+})
+
 const plans = parsePlans(JSON.stringify(input), 'owner')
 const saved = { ...plans[0], id: 'plan' }
 const activity: Activity = {
@@ -40,6 +120,46 @@ const activity: Activity = {
   updated_at: null,
   notes: 'Catatan pribadi',
 }
+
+test('RK massal harus milik akun dan mencakup seluruh rentang aktivitas utama', () => {
+  const first = { ...activity, end_date: null }
+  const last = { ...first, id: 13, date: '2026-09-30' }
+  const options = [
+    saved,
+    { ...saved, id: 'later', mulai: '2026-07-02' },
+    { ...saved, id: 'other', user_id: 'other' },
+  ]
+  assert.deepEqual(eligiblePlans([last, first], options, 'owner'), [saved])
+  assert.deepEqual(eligiblePlans([], options, 'owner'), [])
+  for (const change of [
+    { user_id: 'other' },
+    { end_date: '2026-10-01' },
+    { date: '2026-06-30' },
+    { date: '2026-09-31' },
+    { end_date: '2026-07-01' },
+    { parent_id: 12 },
+    { id: 12 },
+  ]) {
+    assert.deepEqual(
+      eligiblePlans([first, { ...last, ...change }], options, 'owner'),
+      []
+    )
+  }
+})
+
+test('pemetaan melewati RK yang sama dan mengirim tanggal serta RK sebelumnya, bukan capaian', () => {
+  const fresh = { ...activity, id: 13, kip_rk_id: undefined, end_date: null }
+  const linked = { ...activity, id: 14, kip_rk_id: 'old' }
+  assert.deepEqual(assignmentRows([activity, fresh, linked], saved), [
+    { id: 13, date: activity.date, end_date: null, kip_rk_id: null },
+    {
+      id: 14,
+      date: activity.date,
+      end_date: activity.end_date,
+      kip_rk_id: 'old',
+    },
+  ])
+})
 
 test('reimport compares by owner, period and source ID, not name', () => {
   assert.deepEqual([saved.mulai, saved.selesai], ['2026-07-01', '2026-09-30'])
@@ -73,6 +193,31 @@ test('invalid dates, duplicate IDs and incompatible files are rejected', () => {
       parsePlans(JSON.stringify({ ...input, ...change }), 'owner')
     )
 })
+test('imports both CSV separators and rejects missing, mixed or duplicate RK data', () => {
+  const header = 'Tahun;Periode SKP;ID RK;Rencana Kinerja;Jenis;Jumlah IKI\r\n'
+  const line = `2026;${input.periode};009;Statistik daerah;Utama;2`
+  assert.deepEqual(parsePlans(header + line, 'owner'), plans)
+  assert.deepEqual(
+    parsePlans((header + line).replace(/;/g, ','), 'owner'),
+    plans
+  )
+  assert.throws(() => parsePlans(header + line + '\n' + line, 'owner'), /ganda/)
+  assert.throws(
+    () =>
+      parsePlans(header + line + '\n' + line.replace('2026', '2027'), 'owner'),
+    /periode/
+  )
+  assert.throws(() => parsePlans(header + line.slice(0, -1), 'owner'), /CSV/)
+  assert.throws(
+    () => parsePlans(header + line.replace('Statistik', '"Statistik'), 'owner'),
+    /kutip/
+  )
+  assert.throws(
+    () => parsePlans(header.replace('ID RK', 'Jenis') + line, 'owner'),
+    /Kolom/
+  )
+})
+
 test('exports source ID, narrative and actual progress without private metadata', () => {
   const { data } = previewKip([activity], [saved], 'owner')
   assert.deepEqual(data, {
@@ -95,6 +240,9 @@ test('exports source ID, narrative and actual progress without private metadata'
       },
     ],
   })
+  const csv = activitiesCsv(data)
+  assert.deepEqual(readActivitiesCsv(csv), data)
+  assert(!csv.includes('Catatan pribadi'))
   const manual = {
     ...activity,
     volume: null,

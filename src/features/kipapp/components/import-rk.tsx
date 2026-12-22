@@ -92,14 +92,14 @@ function ImportForm({ userId, close }: { userId: string; close: () => void }) {
       <DialogHeader>
         <DialogTitle>Impor Rencana Kinerja</DialogTitle>
         <DialogDescription>
-          Pilih JSON dari Ekspor RK KiPApp. Pastikan berkas milik Anda karena
-          berkas tidak memuat identitas pegawai.
+          Pilih CSV atau JSON dari Ekspor RK KiPApp. Pastikan berkas milik Anda
+          karena berkas tidak memuat identitas pegawai.
         </DialogDescription>
       </DialogHeader>
       <Input
         type='file'
         aria-label='Berkas RK KiPApp'
-        accept='.json,application/json'
+        accept='.csv,text/csv,.json,application/json'
         disabled={reading || save.isPending}
         onChange={(e) => void preview(e.target.files?.[0])}
       />

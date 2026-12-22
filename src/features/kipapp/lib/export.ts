@@ -7,6 +7,20 @@ const time = /^(?:[01]\d|2[0-3]):[0-5]\d(?::00(?:\.0+)?)?$/
 const day = z.iso.date()
 const url = z.url({ protocol: /^https?$/ })
 
+export type KipActivity = {
+  activity_id: string
+  rk_id: string
+  rk_name: string
+  tanggal: string
+  tanggalSelesai: string | null
+  jamMulai: string | null
+  jamSelesai: string | null
+  kegiatan: string
+  capaian: string
+  progres: number
+  dataDukung: string | null
+}
+
 export function previewKip(
   activities: Activity[],
   plans: SavedPlan[],
@@ -68,7 +82,7 @@ export function previewKip(
         (a.realization ?? 0) > a.volume)
     )
       issues.push('isi progres KiPApp 0–100%')
-    if (!plan || issues.length) {
+    if (!plan || progres === null || issues.length) {
       errors.push(`#${a.id} · ${kegiatan}: ${issues.join('; ')}.`)
       return []
     }
@@ -85,7 +99,7 @@ export function previewKip(
         capaian,
         progres,
         dataDukung,
-      },
+      } satisfies KipActivity,
     ]
   })
   const data =

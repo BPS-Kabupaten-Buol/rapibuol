@@ -17,6 +17,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { DataTableBulkActions as BulkActionsToolbar } from '@/components/data-table'
+import { AssignRK } from '@/features/kipapp/components/assign-rk'
 import { ExportKip } from '@/features/kipapp/components/export-kip'
 import { type Team } from '@/features/teams/api/teams'
 import { type Unit } from '@/features/units/api/units'
@@ -39,6 +40,7 @@ export function DataTableBulkActions<TData>({
 }: DataTableBulkActionsProps<TData>) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showKip, setShowKip] = useState(false)
+  const [assignment, setAssignment] = useState<Activity[]>()
   const queryClient = useQueryClient()
 
   const selectedActivities = table
@@ -125,6 +127,18 @@ export function DataTableBulkActions<TData>({
           </TooltipContent>
         </Tooltip>
 
+        <Button
+          variant='outline'
+          size='sm'
+          className='h-8 max-sm:w-8 max-sm:px-0'
+          aria-label='Tetapkan RK KiPApp'
+          title='Tetapkan RK KiPApp'
+          disabled={statusMutation.isPending}
+          onClick={() => setAssignment(selectedActivities)}
+        >
+          <span className='max-sm:hidden'>Tetapkan</span> RK
+        </Button>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -142,7 +156,7 @@ export function DataTableBulkActions<TData>({
               Excel (.xlsx)
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setShowKip(true)}>
-              KiPApp (.json)
+              KiPApp (CSV / JSON)
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -186,6 +200,13 @@ export function DataTableBulkActions<TData>({
         </Tooltip>
       </BulkActionsToolbar>
 
+      {assignment && (
+        <AssignRK
+          activities={assignment}
+          close={() => setAssignment(undefined)}
+          onSaved={() => table.resetRowSelection()}
+        />
+      )}
       {showKip && (
         <ExportKip
           activities={selectedActivities}

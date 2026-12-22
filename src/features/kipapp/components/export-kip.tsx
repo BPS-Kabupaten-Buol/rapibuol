@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { type Activity } from '@/features/activities/data/schema'
 import { usePlans } from '../api/rencana'
+import { activitiesCsv } from '../lib/csv'
 import { previewKip } from '../lib/export'
 
 export function ExportKip({
@@ -26,13 +27,16 @@ export function ExportKip({
       ? previewKip(activities, plans.data, user.id)
       : null
   const data = result?.data
-  function download() {
+  function download(format: 'csv' | 'json') {
     if (!data) return
     const link = document.createElement('a')
+    const csv = format === 'csv'
     link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      new Blob([csv ? activitiesCsv(data) : JSON.stringify(data, null, 2)], {
+        type: csv ? 'text/csv;charset=utf-8' : 'application/json',
+      })
     )
-    link.download = `aktivitas-kip-${data.tahun}-${data.periode.replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '')}.json`
+    link.download = `aktivitas-kipapp-${data.tahun}-${data.periode.replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '')}.${format}`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     close()
@@ -98,8 +102,15 @@ export function ExportKip({
           <Button variant='outline' onClick={close}>
             Tutup
           </Button>
-          <Button disabled={!data} onClick={download}>
-            Unduh JSON KiPApp
+          <Button
+            variant='outline'
+            disabled={!data}
+            onClick={() => download('json')}
+          >
+            Unduh JSON
+          </Button>
+          <Button disabled={!data} onClick={() => download('csv')}>
+            Unduh CSV (Excel)
           </Button>
         </DialogFooter>
       </DialogContent>

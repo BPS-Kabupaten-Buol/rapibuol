@@ -153,7 +153,7 @@ export function DataTableBulkActions<TData>({
             'p-2 shadow-xl',
             'rounded-xl border',
             'bg-background/95 backdrop-blur-lg supports-backdrop-filter:bg-background/60',
-            'flex items-center gap-x-2'
+            'flex items-center gap-x-1 sm:gap-x-2'
           )}
         >
           <Tooltip>
@@ -196,7 +196,7 @@ export function DataTableBulkActions<TData>({
               {entityName}
               {selectedCount > 1 ? 's' : ''}
             </span>{' '}
-            selected
+            <span className='max-sm:sr-only'>selected</span>
           </div>
 
           <Separator
