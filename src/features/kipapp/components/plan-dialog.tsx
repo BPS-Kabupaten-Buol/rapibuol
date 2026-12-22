@@ -12,8 +12,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { changePlan, planActivities } from '../api/rencana'
 import {
   periodLabel,
@@ -24,7 +30,7 @@ import {
 } from '../lib/rencana'
 
 export type PlanAction = {
-  kind: 'links' | 'edit' | 'delete'
+  kind: 'links' | 'edit'
   plan: ManagedPlan
 }
 
@@ -50,14 +56,10 @@ export function PlanDialog({
     type === plan.jenis &&
     Number(count) === plan.jumlah_iki
   const save = useMutation({
-    mutationFn: (values: Pick<Plan, 'nama' | 'jenis' | 'jumlah_iki'> | null) =>
+    mutationFn: (values: Pick<Plan, 'nama' | 'jenis' | 'jumlah_iki'>) =>
       changePlan(plan, values),
     onSuccess: () => {
-      toast.success(
-        kind === 'delete'
-          ? 'RK dihapus dari RapiBuol.'
-          : 'Perubahan RK disimpan.'
-      )
+      toast.success('Perubahan RK disimpan.')
       close()
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -67,30 +69,6 @@ export function PlanDialog({
   function onOpenChange(open: boolean) {
     if (!open && !save.isPending) close()
   }
-  if (kind === 'delete')
-    return (
-      <ConfirmDialog
-        open
-        destructive
-        title='Hapus RK dari RapiBuol?'
-        desc={
-          <div className='space-y-2 text-sm wrap-anywhere'>
-            <p className='font-medium'>
-              {plan.nama} (#{plan.kip_rk_id})
-            </p>
-            <p>{periodLabel(plan)}</p>
-            <p>
-              Data di KiPApp tidak akan berubah. RK ini dapat diimpor kembali.
-            </p>
-          </div>
-        }
-        cancelBtnText='Batal'
-        confirmText='Hapus RK'
-        onOpenChange={onOpenChange}
-        isLoading={save.isPending}
-        handleConfirm={() => save.mutate(null)}
-      />
-    )
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
@@ -127,17 +105,18 @@ export function PlanDialog({
               />
             </label>
             <div className='grid grid-cols-2 gap-3'>
-              <label className='grid gap-2'>
-                Jenis
-                <select
-                  className='h-9 rounded-md border bg-background px-2'
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                >
-                  <option>Utama</option>
-                  <option>Tambahan</option>
-                </select>
-              </label>
+              <div className='grid gap-2'>
+                <label htmlFor='plan-type'>Jenis</label>
+                <Select value={type} onValueChange={setType}>
+                  <SelectTrigger id='plan-type' className='w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='Utama'>Utama</SelectItem>
+                    <SelectItem value='Tambahan'>Tambahan</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <label className='grid gap-2'>
                 Jumlah IKI
                 <Input

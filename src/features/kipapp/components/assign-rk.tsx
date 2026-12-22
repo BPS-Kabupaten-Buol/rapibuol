@@ -15,6 +15,7 @@ import {
 import type { Activity } from '@/features/activities/data/schema'
 import { assignPlan, usePlans } from '../api/rencana'
 import { eligiblePlans, type SavedPlan } from '../lib/rencana'
+import { PlanPicker } from './plan-picker'
 
 export function AssignRK({
   activities,
@@ -84,32 +85,23 @@ export function AssignRK({
             impor RK melalui Aktivitas → RK KiPApp.
           </p>
         ) : (
-          <label className='grid min-w-0 gap-2 text-sm font-medium'>
-            Rencana Kinerja
-            <select
-              className='w-full min-w-0 rounded-md border bg-background p-2'
+          <div className='grid min-w-0 gap-2 text-sm font-medium'>
+            <label htmlFor='assign-rk'>Rencana Kinerja</label>
+            <PlanPicker
+              id='assign-rk'
+              plans={options}
               disabled={busy}
               value={planId}
-              onChange={(event) => {
-                setPlanId(event.target.value)
+              onChange={(id) => {
+                setPlanId(id)
                 setConfirmed(false)
                 save.reset()
               }}
-            >
-              <option value=''>Pilih RK</option>
-              {options.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nama} (#{p.kip_rk_id}) · {p.periode} · {p.tahun}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
         )}
         {plan && (
           <div className='space-y-1 text-sm wrap-anywhere' role='status'>
-            <strong>
-              {plan.nama} (#{plan.kip_rk_id})
-            </strong>
             <p>
               {plan.periode} · {plan.tahun}
             </p>

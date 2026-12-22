@@ -48,6 +48,11 @@ harus cocok dengan KiPApp untuk pengisian otomatis. Impor ulang dapat mengganti
 koreksi lokal. ID dan periode mengikuti berkas sumber. Untuk menghapus RK yang
 belum dipakai, jalankan [migrasi izin hapus RK](./docs/migrations/2026-12-22-kip-delete-plan.sql)
 sekali. Pindahkan aktivitas terkait ke RK lain sebelum menghapus RK lama.
+Untuk hapus massal, jalankan [migrasi hapus pilihan](./docs/migrations/2026-12-22-kip-delete-plans.sql).
+Centang RK atau pilih semua hasil filter yang belum dipakai, lalu periksa daftar
+sebelum mengonfirmasi. Mengubah filter atau pencarian membatalkan pilihan.
+Di formulir aktivitas dan **Tetapkan RK**, cari dengan beberapa kata seperti
+`pengawasan sakernas` atau masukkan ID RK. Pilihan dikelompokkan per periode.
 
 ## Impor Presensi BPS
 

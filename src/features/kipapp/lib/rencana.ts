@@ -34,8 +34,23 @@ export type ManagedPlan = SavedPlan & {
   activities?: { count: number }[]
 }
 
+export function removablePlans(rows: ManagedPlan[]) {
+  return rows.filter((plan) => plan.activities?.[0]?.count === 0)
+}
+
 export function periodLabel(plan: Plan) {
   return `${plan.tahun} · ${plan.periode}`
+}
+
+export function groupPlans<T extends SavedPlan>(plans: T[]) {
+  const groups = new Map<string, T[]>()
+  for (const plan of plans) {
+    const label = periodLabel(plan)
+    const group = groups.get(label)
+    if (group) group.push(plan)
+    else groups.set(label, [plan])
+  }
+  return groups
 }
 
 export function filterPlans<T extends SavedPlan>(
@@ -43,14 +58,25 @@ export function filterPlans<T extends SavedPlan>(
   period: string,
   query: string
 ) {
-  const term = query.trim().toLowerCase().replace(/^#/, '')
-  return plans.filter(
-    (p) =>
-      (!period || periodLabel(p) === period) &&
-      (!term ||
-        p.nama.toLowerCase().includes(term) ||
-        p.kip_rk_id.includes(term))
-  )
+  const terms = query
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}#]+/u)
+    .filter(Boolean)
+  return plans.filter((p) => {
+    if (period && periodLabel(p) !== period) return false
+    if (!terms.length) return true
+    const words = p.nama.toLowerCase().split(/[^\p{L}\p{N}]+/u)
+    return terms.every((term) => {
+      if (term.startsWith('#')) return p.kip_rk_id.includes(term.slice(1))
+      // Singkatan seperti KSA tidak boleh cocok dengan kata “pemeriksaan”.
+      return (
+        p.kip_rk_id.includes(term) ||
+        words.some((word) =>
+          term.length <= 3 ? word.startsWith(term) : word.includes(term)
+        )
+      )
+    })
+  })
 }
 
 export function parsePlans(source: string, userId: string): Plan[] {

@@ -17,6 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -36,6 +37,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { DatePicker } from '@/components/date-picker'
 import { SelectDropdown } from '@/components/select-dropdown'
 import { usePlans } from '@/features/kipapp/api/rencana'
+import { PlanPicker } from '@/features/kipapp/components/plan-picker'
 import { covers } from '@/features/kipapp/lib/rencana'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
@@ -660,36 +662,22 @@ export function ActivitiesMutateDrawer({
                     <FormItem>
                       <FormLabel>Rencana Kinerja</FormLabel>
                       <FormControl>
-                        <select
-                          {...field}
-                          className='w-full max-w-full min-w-0 rounded-md border bg-background p-2 text-sm'
-                        >
-                          <option value=''>Tanpa RK</option>
-                          {planId && !eligible.some((p) => p.id === planId) && (
-                            <option value={planId} disabled>
-                              RK belum tersedia untuk tanggal ini
-                            </option>
-                          )}
-                          {eligible.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.periode} · {p.nama} (#{p.kip_rk_id})
-                            </option>
-                          ))}
-                        </select>
+                        <PlanPicker {...field} plans={eligible} optional />
                       </FormControl>
                       <FormMessage />
-                      <p className='text-xs wrap-anywhere text-muted-foreground'>
+                      <FormDescription className='text-xs wrap-anywhere'>
                         {plans.isError
                           ? 'RK gagal dimuat. Periksa koneksi dan migrasi KiPApp.'
                           : plans.isLoading
                             ? 'Memuat RK…'
                             : planId
-                              ? (eligible.find((p) => p.id === planId)?.nama ??
+                              ? (eligible.find((p) => p.id === planId)
+                                  ?.periode ??
                                 'Periksa periode RK dan rentang tanggal aktivitas.')
                               : !eligible.length
-                                ? 'Impor RK untuk tanggal ini melalui Aktivitas → RK KiPApp.'
-                                : 'Hanya RK yang mencakup seluruh tanggal aktivitas.'}
-                      </p>
+                                ? 'Impor RK untuk tanggal ini melalui menu RK KiPApp.'
+                                : `${eligible.length} RK sesuai tanggal aktivitas. Boleh dikosongkan.`}
+                      </FormDescription>
                     </FormItem>
                   )}
                 />

@@ -7,6 +7,8 @@ import { parsePresensi, presensiActivity } from './presensi.ts'
 import {
   assignmentRows,
   filterPlans,
+  groupPlans,
+  removablePlans,
   periodLabel,
   planChanges,
   eligiblePlans,
@@ -110,6 +112,33 @@ test('pencarian RK berdasarkan nama dan ID tetap memisahkan periode lintas tahun
   assert.deepEqual(filterPlans(list, periodLabel(saved), ' DAERAH '), [saved])
   assert.deepEqual(filterPlans(list, '', '#009'), [saved, previous])
   assert.deepEqual(filterPlans(list, periodLabel(previous), 'Publikasi'), [])
+})
+
+test('pencarian memisahkan sasaran serupa, periode berbeda, dan ID berawalan nol', () => {
+  const padi = { ...saved, nama: 'Pengawasan KSA Padi tepat waktu' }
+  const jagung = {
+    ...saved,
+    id: 'j',
+    kip_rk_id: '018',
+    nama: 'Pengawasan KSA Jagung tepat waktu',
+  }
+  const old = { ...padi, id: 'old', tahun: 2025 }
+  const survey = { ...saved, nama: 'Pemeriksaan dokumen Sakernas' }
+  assert.deepEqual(filterPlans([padi, survey], '', 'ksa'), [padi])
+  assert.deepEqual(filterPlans([padi, survey], '', 'sak'), [survey])
+  const results = filterPlans([padi, jagung, old], '', ' padi  KSA ')
+  assert.deepEqual([...groupPlans(results).values()], [[padi], [old]])
+  assert.deepEqual(filterPlans([padi, jagung], '', 'ksa #018'), [jagung])
+  assert.deepEqual(filterPlans([padi, jagung], '', 'jagung #009'), [])
+})
+
+test('pilih semua hanya menghapus hasil filter dengan jumlah aktivitas nol yang terverifikasi', () => {
+  const free = { ...saved, synced_at: '2026-12-01', activities: [{ count: 0 }] }
+  const linked = { ...free, id: 'linked', activities: [{ count: 2 }] }
+  const unknown = { ...free, id: 'unknown', activities: undefined }
+  const hidden = { ...free, id: 'hidden', nama: 'Publikasi' }
+  const visible = filterPlans([free, linked, unknown, hidden], '', 'statistik')
+  assert.deepEqual(removablePlans(visible), [free])
 })
 
 test('edit RK menolak perubahan ID dan periode, nama kosong, serta jumlah IKI tidak sah', () => {

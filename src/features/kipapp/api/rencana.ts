@@ -90,6 +90,22 @@ export async function changePlan(
     )
 }
 
+export async function deletePlans(plans: ManagedPlan[]) {
+  if (!plans.length || plans.some((p) => p.activities?.[0]?.count !== 0))
+    throw new Error('Pilih RK yang belum digunakan oleh aktivitas.')
+  if (plans.length === 1) return changePlan(plans[0], null)
+  const { error } = await supabase.rpc('delete_kip_plans', {
+    p_rows: plans.map(({ id, synced_at }) => ({ id, synced_at })),
+  })
+  if (error?.code === '23503')
+    throw new Error('Ada RK yang masih dipakai. Tidak ada RK yang dihapus.')
+  if (error?.code === 'PGRST202')
+    throw new Error(
+      'Jalankan migrasi 2026-12-22-kip-delete-plans.sql untuk mengaktifkan hapus massal.'
+    )
+  if (error) throw error
+}
+
 export async function assignPlan(activities: Activity[], plan: SavedPlan) {
   const { data, error } = await supabase.rpc('assign_activity_rk', {
     p_plan_id: plan.id,
