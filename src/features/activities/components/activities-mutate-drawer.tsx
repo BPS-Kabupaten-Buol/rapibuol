@@ -35,6 +35,8 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { DatePicker } from '@/components/date-picker'
 import { SelectDropdown } from '@/components/select-dropdown'
+import { usePlans } from '@/features/kipapp/api/rencana'
+import { covers } from '@/features/kipapp/lib/rencana'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
 import { createActivity, updateActivity } from '../api/activities'
@@ -43,6 +45,7 @@ import {
   type Activity,
   type ActivityQuadrant,
 } from '../data/schema'
+import { getActivityAchievement } from '../lib/activity-achievement'
 import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
 import { ActivityProgress } from './activity-progress'
 import { RealizationInput } from './realization-input'
@@ -74,6 +77,9 @@ const formSchema = z.object({
   link_bukti_dukung: z.string().optional(),
   coordinates: z.string().optional(),
   notes: z.string().optional(),
+  kip_rk_id: z.string(),
+  kip_capaian: z.string(),
+  kip_progres: z.number().min(0).max(100).nullable(),
 })
 
 type ActivityForm = z.infer<typeof formSchema>
@@ -99,6 +105,8 @@ export function ActivitiesMutateDrawer({
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const formId = useId()
+  const canLink = !parentActivity && !currentRow?.parent_id
+  const plans = usePlans(open && canLink)
   const submissionPending = useRef(false)
   const createMutationKey = ['create-activity', user?.id] as const
   const creating =
@@ -151,6 +159,9 @@ export function ActivitiesMutateDrawer({
         link_bukti_dukung: newActivity.link_bukti_dukung,
         coordinates: newActivity.coordinates,
         notes: newActivity.notes ?? null,
+        kip_rk_id: newActivity.kip_rk_id,
+        kip_capaian: newActivity.kip_capaian,
+        kip_progres: newActivity.kip_progres,
         quadrant: newActivity.quadrant ?? null,
         created_at: new Date().toISOString(),
         updated_at: null,
@@ -292,6 +303,9 @@ export function ActivitiesMutateDrawer({
           link_bukti_dukung: source.link_bukti_dukung ?? '',
           coordinates: source.coordinates ?? '',
           notes: source.notes ?? '',
+          kip_rk_id: source.kip_rk_id ?? '',
+          kip_capaian: isUpdate ? (source.kip_capaian ?? '') : '',
+          kip_progres: isUpdate ? (source.kip_progres ?? null) : null,
         }
       : {
           description: '',
@@ -307,13 +321,22 @@ export function ActivitiesMutateDrawer({
           link_bukti_dukung: '',
           coordinates: '',
           notes: '',
+          kip_rk_id: '',
+          kip_capaian: '',
+          kip_progres: null,
         },
   })
 
-  const [target, realization] = useWatch({
+  const [target, realization, date, endDate, planId] = useWatch({
     control: form.control,
-    name: ['volume', 'realization'],
+    name: ['volume', 'realization', 'date', 'end_date', 'kip_rk_id'],
   })
+  const start = date && format(date, 'yyyy-MM-dd')
+  const end = endDate ? format(endDate, 'yyyy-MM-dd') : null
+  const eligible = start
+    ? (plans.data?.filter((plan) => covers(plan, start, end)) ?? [])
+    : []
+  const progress = getActivityAchievement(target, realization)
 
   const onSubmit = (data: ActivityForm) => {
     if (
@@ -332,7 +355,27 @@ export function ActivitiesMutateDrawer({
       return
     }
 
+    if (
+      canLink &&
+      data.kip_rk_id &&
+      !eligible.some((plan) => plan.id === data.kip_rk_id)
+    ) {
+      form.setError('kip_rk_id', {
+        message: 'Pilih RK sesuai tanggal aktivitas atau lepas kaitannya.',
+      })
+      return
+    }
+
     const payload = {
+      ...(canLink && (data.kip_rk_id || currentRow?.kip_rk_id)
+        ? {
+            kip_rk_id: data.kip_rk_id || null,
+            kip_capaian: data.kip_rk_id
+              ? data.kip_capaian.trim() || null
+              : null,
+            kip_progres: data.kip_rk_id ? data.kip_progres : null,
+          }
+        : {}),
       description: data.description,
       date: format(data.date, 'yyyy-MM-dd'),
       end_date: data.end_date ? format(data.end_date, 'yyyy-MM-dd') : null,
@@ -605,6 +648,110 @@ export function ActivitiesMutateDrawer({
               )}
             />
 
+            {canLink && (
+              <fieldset className='min-w-0 space-y-3 rounded-lg border p-3'>
+                <legend className='px-1 text-sm font-medium'>
+                  KiP App (opsional)
+                </legend>
+                <FormField
+                  control={form.control}
+                  name='kip_rk_id'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Rencana Kinerja</FormLabel>
+                      <FormControl>
+                        <select
+                          {...field}
+                          className='w-full max-w-full min-w-0 rounded-md border bg-background p-2 text-sm'
+                        >
+                          <option value=''>Tanpa RK</option>
+                          {planId && !eligible.some((p) => p.id === planId) && (
+                            <option value={planId} disabled>
+                              RK belum tersedia untuk tanggal ini
+                            </option>
+                          )}
+                          {eligible.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.periode} · {p.nama} (#{p.kip_rk_id})
+                            </option>
+                          ))}
+                        </select>
+                      </FormControl>
+                      <FormMessage />
+                      <p className='text-xs wrap-anywhere text-muted-foreground'>
+                        {plans.isError
+                          ? 'RK gagal dimuat. Periksa koneksi dan migrasi KiP.'
+                          : plans.isLoading
+                            ? 'Memuat RK…'
+                            : planId
+                              ? (eligible.find((p) => p.id === planId)?.nama ??
+                                'Periksa periode RK dan rentang tanggal aktivitas.')
+                              : !eligible.length
+                                ? 'Impor RK untuk tanggal ini melalui Aktivitas → RK KiP.'
+                                : 'Hanya RK yang mencakup seluruh tanggal aktivitas.'}
+                      </p>
+                    </FormItem>
+                  )}
+                />
+                {planId && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name='kip_capaian'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Deskripsi capaian KiP</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              placeholder='Uraikan hasil kegiatan, minimal 10 karakter untuk ekspor.'
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name='kip_progres'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Progres KiP (%)</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type='number'
+                              min={0}
+                              max={100}
+                              step='any'
+                              value={field.value ?? ''}
+                              onChange={(e) =>
+                                field.onChange(
+                                  e.target.value === ''
+                                    ? null
+                                    : e.target.valueAsNumber
+                                )
+                              }
+                              placeholder={
+                                progress === null || progress > 100
+                                  ? 'Isi progres 0–100'
+                                  : `Otomatis: ${progress}%`
+                              }
+                            />
+                          </FormControl>
+                          <p className='text-xs text-muted-foreground'>
+                            Kosongkan untuk mengikuti realisasi / target. Isi
+                            manual jika target kosong, nol, atau capaian di atas
+                            100%.
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+              </fieldset>
+            )}
             <FormField
               control={form.control}
               name='link_bukti_dukung'

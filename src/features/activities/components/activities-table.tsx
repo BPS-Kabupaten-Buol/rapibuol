@@ -200,6 +200,7 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: filteredData,
+    getRowId: (activity) => String(activity.id),
     // Autosave tidak boleh mereset halaman dan memicu navigasi drawer.
     autoResetPageIndex: false,
     columns: activitiesColumns(teams, units, selectionMode),
@@ -289,6 +290,9 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
               size='sm'
               className='h-8 gap-1.5'
               onClick={toggleSelectionMode}
+              aria-label={
+                selectionMode ? 'Batal pilih aktivitas' : 'Pilih aktivitas'
+              }
             >
               {selectionMode ? (
                 <X className='h-3.5 w-3.5' />

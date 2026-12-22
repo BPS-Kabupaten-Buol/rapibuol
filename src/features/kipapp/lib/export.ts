@@ -1,0 +1,101 @@
+import { z } from 'zod'
+import type { Activity } from '../../activities/data/schema.ts'
+import { getActivityAchievement } from '../../activities/lib/activity-achievement.ts'
+import { covers, type SavedPlan } from './rencana.ts'
+
+const time = /^(?:[01]\d|2[0-3]):[0-5]\d(?::00(?:\.0+)?)?$/
+const day = z.iso.date()
+const url = z.url({ protocol: /^https?$/ })
+
+export function previewKip(
+  activities: Activity[],
+  plans: SavedPlan[],
+  userId: string
+) {
+  const byId = new Map(
+    plans.filter((p) => p.user_id === userId).map((p) => [p.id, p])
+  )
+  const seen = new Set<number>()
+  const errors: string[] = []
+  const first = byId.get(activities[0]?.kip_rk_id ?? '')
+  const rows = activities.flatMap((a) => {
+    const plan = byId.get(a.kip_rk_id ?? '')
+    const issues: string[] = []
+    if (!Number.isSafeInteger(a.id) || a.id <= 0 || seen.has(a.id))
+      issues.push('ID tidak valid atau ganda')
+    seen.add(a.id)
+    if (a.user_id !== userId || a.parent_id != null)
+      issues.push('bukan aktivitas utama akun ini')
+    if (!plan) issues.push('pilih RK')
+    else if (
+      first &&
+      (first.tahun !== plan.tahun || first.periode !== plan.periode)
+    )
+      issues.push('pilih satu periode SKP saja')
+    if (
+      !day.safeParse(a.date).success ||
+      (a.end_date !== null && !day.safeParse(a.end_date).success) ||
+      (plan && !covers(plan, a.date, a.end_date))
+    )
+      issues.push('periksa tanggal dan periode RK')
+    const start = a.start_time
+    const end = a.end_time
+    if (
+      (start || end) &&
+      (!start ||
+        !end ||
+        !time.test(start) ||
+        !time.test(end) ||
+        start.slice(0, 5) >= end.slice(0, 5))
+    )
+      issues.push('isi pasangan jam mulai dan selesai secara berurutan')
+    const kegiatan = a.description.trim()
+    const capaian = a.kip_capaian?.trim() ?? ''
+    const dataDukung = a.link_bukti_dukung?.trim() || null
+    if (kegiatan.length < 10) issues.push('deskripsi minimal 10 karakter')
+    if (capaian.length < 10) issues.push('capaian minimal 10 karakter')
+    if (dataDukung && !url.safeParse(dataDukung).success)
+      issues.push('periksa URL bukti dukung')
+    const progres =
+      a.kip_progres ?? getActivityAchievement(a.volume, a.realization)
+    if (
+      progres === null ||
+      !Number.isFinite(progres) ||
+      progres < 0 ||
+      progres > 100 ||
+      (a.kip_progres == null &&
+        a.volume != null &&
+        (a.realization ?? 0) > a.volume)
+    )
+      issues.push('isi progres KiP 0–100%')
+    if (!plan || issues.length) {
+      errors.push(`#${a.id} · ${kegiatan}: ${issues.join('; ')}.`)
+      return []
+    }
+    return [
+      {
+        activity_id: String(a.id),
+        rk_id: plan.kip_rk_id,
+        rk_name: plan.nama,
+        tanggal: a.date,
+        tanggalSelesai: a.end_date,
+        jamMulai: start?.slice(0, 5) || null,
+        jamSelesai: end?.slice(0, 5) || null,
+        kegiatan,
+        capaian,
+        progres,
+        dataDukung,
+      },
+    ]
+  })
+  const data =
+    first && !errors.length
+      ? {
+          version: 1,
+          tahun: first.tahun,
+          periode: first.periode,
+          activities: rows,
+        }
+      : null
+  return { errors, data }
+}

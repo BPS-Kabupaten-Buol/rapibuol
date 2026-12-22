@@ -6,11 +6,18 @@ import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { DataTableBulkActions as BulkActionsToolbar } from '@/components/data-table'
+import { ExportKip } from '@/features/kipapp/components/export-kip'
 import { type Team } from '@/features/teams/api/teams'
 import { type Unit } from '@/features/units/api/units'
 import { updateActivitiesStatus } from '../api/activities'
@@ -31,6 +38,7 @@ export function DataTableBulkActions<TData>({
   units,
 }: DataTableBulkActionsProps<TData>) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showKip, setShowKip] = useState(false)
   const queryClient = useQueryClient()
 
   const selectedActivities = table
@@ -117,24 +125,27 @@ export function DataTableBulkActions<TData>({
           </TooltipContent>
         </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
             <Button
               variant='outline'
               size='icon'
-              onClick={handleBulkExport}
               className='size-8'
               aria-label='Ekspor aktivitas'
               title='Ekspor aktivitas'
             >
               <Download />
-              <span className='sr-only'>Ekspor aktivitas</span>
             </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>Ekspor aktivitas</p>
-          </TooltipContent>
-        </Tooltip>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side='top'>
+            <DropdownMenuItem onSelect={handleBulkExport}>
+              Excel (.xlsx)
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShowKip(true)}>
+              KiP App (.json)
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <Tooltip>
           <TooltipTrigger asChild>
@@ -175,6 +186,12 @@ export function DataTableBulkActions<TData>({
         </Tooltip>
       </BulkActionsToolbar>
 
+      {showKip && (
+        <ExportKip
+          activities={selectedActivities}
+          close={() => setShowKip(false)}
+        />
+      )}
       <ActivitiesMultiDeleteDialog
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}

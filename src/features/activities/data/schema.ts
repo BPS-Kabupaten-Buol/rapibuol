@@ -39,6 +39,9 @@ export const activitySchema = z.object({
   notes: z.string().nullish(),
   /** ID dari sumber luar, mis. `google-task:<id>`. */
   external_id: z.string().nullish(),
+  kip_rk_id: z.uuid().nullish(),
+  kip_capaian: z.string().nullish(),
+  kip_progres: z.number().min(0).max(100).nullish(),
 })
 
 export type Activity = z.infer<typeof activitySchema>
@@ -61,6 +64,9 @@ export type CreateActivityInput = {
   notes?: string | null
   quadrant?: ActivityQuadrant | null
   external_id?: string | null
+  kip_rk_id?: string | null
+  kip_capaian?: string | null
+  kip_progres?: number | null
 }
 
 export type UpdateActivityInput = Partial<CreateActivityInput>
