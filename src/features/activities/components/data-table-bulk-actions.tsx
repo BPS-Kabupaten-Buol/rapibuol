@@ -156,7 +156,7 @@ export function DataTableBulkActions<TData>({
               Excel (.xlsx)
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setShowKip(true)}>
-              KiPApp (CSV / JSON)
+              KiPApp
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

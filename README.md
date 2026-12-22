@@ -31,17 +31,25 @@ satu kali di Supabase SQL Editor sebelum memakai fitur ini.
    dukung (HTTP/HTTPS). Progres mengikuti realisasi dibagi target
    kecuali diisi manual. Jika target kosong, nol, atau hasilnya melebihi 100%,
    isi progres KiPApp sendiri tanpa mengubah realisasi asli.
-3. Di **Laporan**, pilih bulan atau triwulan dan tahun, lalu klik **KiPApp (CSV / JSON)**
+3. Di **Laporan**, pilih bulan atau triwulan dan tahun, lalu klik **KiPApp**
    untuk mengekspor seluruh rekap. Untuk sebagian kegiatan, gunakan **Aktivitas → Pilih**,
-   centang aktivitas, lalu klik **Ekspor aktivitas → KiPApp (CSV / JSON)** di bilah bawah.
-   Semua kegiatan harus berada dalam satu periode SKP. Tinjau dan unduh
+   centang aktivitas, lalu klik **Ekspor aktivitas → KiPApp** di bilah bawah.
+   Semua kegiatan harus berada dalam satu periode SKP. Dengan ekstensi v1.8 atau
+   lebih baru, pilih **Simpan ke KiPApp**. Periksa akun, periode, dan jumlah kegiatan
+   sebelum konfirmasi. Biarkan kedua tab terbuka sampai selesai. Tab KiPApp memilih
+   periode dan menjalankan Save otomatis. Jika diminta login SSO, masuk lalu ulangi
+   dari RapiBuol. Jika antrean berhenti, periksa kegiatan yang sudah tersimpan
+   sebelum memilih sisanya. Pengiriman untuk penilaian tetap manual.
+
+   Sebagai alternatif, unduh
    CSV untuk Excel atau JSON untuk dipakai langsung. Keduanya dapat dibaca
    melalui **Impor RapiBuol** di KiPApp. Untuk CSV, gunakan UTF-8, pemisah
    titik koma atau koma, tanggal `YYYY-MM-DD`, dan jam `HH:mm`. Jangan ubah
    judul kolom, ID, atau periode. Saat membuka CSV di Excel, pilih tipe teks
    untuk kolom ID agar digit awal tidak hilang.
    File berisi data pekerjaan dan tautan bukti. Simpan secara aman.
-4. Ekstensi mengisi draf dan mencentang **Masukan ke capaian SKP**. Periksa akun,
+
+4. Untuk impor berkas, ekstensi mengisi draf dan mencentang **Masukan ke capaian SKP**. Periksa akun,
    periode, dan draf. Klik **Save** untuk menyimpan satu kegiatan atau **Mulai
    Save otomatis** dan konfirmasi untuk menyimpan semua kegiatan yang tersisa.
    Ekstensi menunggu kegiatan muncul di daftar sebelum melanjutkan. **Jeda Save

@@ -21,6 +21,13 @@ export type KipActivity = {
   dataDukung: string
 }
 
+export type KipBatch = {
+  version: 1
+  tahun: number
+  periode: string
+  activities: KipActivity[]
+}
+
 export function previewKip(
   activities: Activity[],
   plans: SavedPlan[],
@@ -109,12 +116,12 @@ export function previewKip(
   })
   const data =
     first && !errors.length
-      ? {
+      ? ({
           version: 1,
           tahun: first.tahun,
           periode: first.periode,
           activities: rows,
-        }
+        } satisfies KipBatch)
       : null
   return { errors, data }
 }

@@ -214,7 +214,7 @@ export function ReportsPage() {
               onClick={() => setShowKip(true)}
             >
               <Download className='size-4' />
-              KiPApp (CSV / JSON)
+              KiPApp
             </Button>
           </div>
         </div>
