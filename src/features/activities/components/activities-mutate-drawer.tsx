@@ -688,7 +688,9 @@ export function ActivitiesMutateDrawer({
                       name='kip_capaian'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Deskripsi capaian KiPApp</FormLabel>
+                          <FormLabel>
+                            Capaian SKP (wajib untuk ekspor KiPApp)
+                          </FormLabel>
                           <FormControl>
                             <Textarea
                               {...field}
@@ -745,7 +747,12 @@ export function ActivitiesMutateDrawer({
               name='link_bukti_dukung'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Link Bukti Dukung (Opsional)</FormLabel>
+                  <FormLabel>
+                    Link Bukti Dukung{' '}
+                    {canLink && planId
+                      ? '(wajib untuk ekspor KiPApp)'
+                      : '(Opsional)'}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}

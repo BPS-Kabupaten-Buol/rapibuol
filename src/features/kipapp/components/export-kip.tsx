@@ -99,7 +99,7 @@ export function ExportKip({
                     RK #{a.rk_id}: {a.rk_name}
                   </p>
                   <p>Capaian: {a.capaian}</p>
-                  {a.dataDukung && <p>Bukti: {a.dataDukung}</p>}
+                  <p>Bukti: {a.dataDukung}</p>
                 </li>
               ))}
             </ol>

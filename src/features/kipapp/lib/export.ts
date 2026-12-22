@@ -18,7 +18,7 @@ export type KipActivity = {
   kegiatan: string
   capaian: string
   progres: number
-  dataDukung: string | null
+  dataDukung: string
 }
 
 export function previewKip(
@@ -65,10 +65,15 @@ export function previewKip(
       issues.push('isi pasangan jam mulai dan selesai secara berurutan')
     const kegiatan = a.description.trim()
     const capaian = a.kip_capaian?.trim() ?? ''
-    const dataDukung = a.link_bukti_dukung?.trim() || null
+    const dataDukung = a.link_bukti_dukung?.trim() ?? ''
     if (kegiatan.length < 10) issues.push('deskripsi minimal 10 karakter')
-    if (capaian.length < 10) issues.push('capaian minimal 10 karakter')
-    if (dataDukung && !url.safeParse(dataDukung).success)
+    if (capaian.length < 10)
+      issues.push('capaian SKP wajib, minimal 10 karakter')
+    if (!dataDukung) issues.push('Data Dukung wajib diisi')
+    else if (
+      !/^https?:\/\//i.test(dataDukung) ||
+      !url.safeParse(dataDukung).success
+    )
       issues.push('periksa URL bukti dukung')
     const progres =
       a.kip_progres ?? getActivityAchievement(a.volume, a.realization)

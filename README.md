@@ -27,7 +27,8 @@ satu kali di Supabase SQL Editor sebelum memakai fitur ini.
    Pastikan pegawai dan periode benar. Tinjau perubahan lalu simpan. Mengimpor
    ulang memperbarui RK yang sama tanpa menghapus RK lain.
 2. Saat membuat atau mengubah aktivitas, pilih RK yang mencakup semua tanggal
-   aktivitas. Isi deskripsi capaian. Progres mengikuti realisasi dibagi target
+   aktivitas. Untuk ekspor, isi capaian SKP minimal 10 karakter dan URL bukti
+   dukung (HTTP/HTTPS). Progres mengikuti realisasi dibagi target
    kecuali diisi manual. Jika target kosong, nol, atau hasilnya melebihi 100%,
    isi progres KiPApp sendiri tanpa mengubah realisasi asli.
 3. Di **Laporan**, pilih bulan atau triwulan dan tahun, lalu klik **KiPApp (CSV / JSON)**
@@ -39,8 +40,11 @@ satu kali di Supabase SQL Editor sebelum memakai fitur ini.
    titik koma atau koma, tanggal `YYYY-MM-DD`, dan jam `HH:mm`. Jangan ubah
    judul kolom, ID, atau periode. Saat membuka CSV di Excel, pilih tipe teks
    untuk kolom ID agar digit awal tidak hilang.
-   File berisi data pekerjaan dan tautan bukti. Simpan secara aman. Tidak ada
-   data yang dikirim atau diajukan ke KiPApp.
+   File berisi data pekerjaan dan tautan bukti. Simpan secara aman.
+4. Ekstensi mengisi draf dan mencentang **Masukan ke capaian SKP**. Periksa
+   lalu klik **Save**. Draf berikutnya dibuka setelah kegiatan tersimpan dan
+   muncul di daftar. **Cancel** menjeda antrean. Ekstensi tidak menekan Save
+   atau mengajukan kegiatan untuk penilaian.
 
 Di menu **RK KiPApp**, cari nama atau ID, pilih periode, dan klik jumlah aktivitas
 untuk melihat pekerjaan terkait. **Edit** hanya mengubah data di RapiBuol. Nama

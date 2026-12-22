@@ -190,12 +190,15 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
     search: route.useSearch(),
     navigate: route.useNavigate(),
     pagination: { defaultPage: 1, defaultPageSize: 10 },
-    globalFilter: { enabled: true, key: 'filter' },
+    globalFilter: { enabled: true, key: 'filter', trim: false },
     columnFilters: [
       { columnId: 'is_done', searchKey: 'is_done', type: 'array' },
       { columnId: 'assignor', searchKey: 'assignor', type: 'array' },
     ],
   })
+
+  const searchValue =
+    globalFilter?.trim().replace(/\s+/g, ' ').toLowerCase() ?? ''
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -216,12 +219,12 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
-    globalFilterFn: (row, _columnId, filterValue) => {
-      const description = String(row.getValue('description')).toLowerCase()
-      const searchValue = String(filterValue).toLowerCase()
-
-      return description.includes(searchValue)
-    },
+    getColumnCanGlobalFilter: (column) => column.id === 'description',
+    globalFilterFn: (row) =>
+      row.original.description
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .includes(searchValue),
     filterFns: {
       dateRange: (row, columnId, filterValue) => {
         const rowDate = new Date(row.getValue(columnId))
