@@ -680,14 +680,14 @@ export function ActivitiesMutateDrawer({
                       <FormMessage />
                       <p className='text-xs wrap-anywhere text-muted-foreground'>
                         {plans.isError
-                          ? 'RK gagal dimuat. Periksa koneksi dan migrasi KiP.'
+                          ? 'RK gagal dimuat. Periksa koneksi dan migrasi KiP App.'
                           : plans.isLoading
                             ? 'Memuat RK…'
                             : planId
                               ? (eligible.find((p) => p.id === planId)?.nama ??
                                 'Periksa periode RK dan rentang tanggal aktivitas.')
                               : !eligible.length
-                                ? 'Impor RK untuk tanggal ini melalui Aktivitas → RK KiP.'
+                                ? 'Impor RK untuk tanggal ini melalui Aktivitas → RK KiP App.'
                                 : 'Hanya RK yang mencakup seluruh tanggal aktivitas.'}
                       </p>
                     </FormItem>
@@ -700,7 +700,7 @@ export function ActivitiesMutateDrawer({
                       name='kip_capaian'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Deskripsi capaian KiP</FormLabel>
+                          <FormLabel>Deskripsi capaian KiP App</FormLabel>
                           <FormControl>
                             <Textarea
                               {...field}
@@ -716,7 +716,7 @@ export function ActivitiesMutateDrawer({
                       name='kip_progres'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Progres KiP (%)</FormLabel>
+                          <FormLabel>Progres KiP App (%)</FormLabel>
                           <FormControl>
                             <Input
                               {...field}

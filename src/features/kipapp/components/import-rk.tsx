@@ -25,12 +25,12 @@ export function ImportRK() {
       <DialogTrigger asChild>
         <Button
           variant='outline'
-          title='Impor RK KiP'
-          aria-label='Impor RK KiP'
+          title='Impor RK KiP App'
+          aria-label='Impor RK KiP App'
         >
           <FileUp />{' '}
           <span>
-            RK<span className='max-sm:hidden'> KiP</span>
+            RK<span className='max-sm:hidden'> KiP App</span>
           </span>
         </Button>
       </DialogTrigger>
@@ -92,13 +92,13 @@ function ImportForm({ userId, close }: { userId: string; close: () => void }) {
       <DialogHeader>
         <DialogTitle>Impor Rencana Kinerja</DialogTitle>
         <DialogDescription>
-          Pilih JSON dari Ekspor RK KiP. Pastikan berkas milik Anda karena
+          Pilih JSON dari Ekspor RK KiP App. Pastikan berkas milik Anda karena
           berkas tidak memuat identitas pegawai.
         </DialogDescription>
       </DialogHeader>
       <Input
         type='file'
-        aria-label='Berkas RK KiP'
+        aria-label='Berkas RK KiP App'
         accept='.json,application/json'
         disabled={reading || save.isPending}
         onChange={(e) => void preview(e.target.files?.[0])}
@@ -110,7 +110,8 @@ function ImportForm({ userId, close }: { userId: string; close: () => void }) {
       )}
       {plans.isError && (
         <p role='alert'>
-          RK tidak dapat dimuat. Periksa koneksi dan migrasi KiP di Supabase.
+          RK tidak dapat dimuat. Periksa koneksi dan migrasi KiP App di
+          Supabase.
         </p>
       )}
       {file && rows.length > 0 && (

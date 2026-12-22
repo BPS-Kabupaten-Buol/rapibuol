@@ -67,7 +67,7 @@ export function previewKip(
         a.volume != null &&
         (a.realization ?? 0) > a.volume)
     )
-      issues.push('isi progres KiP 0–100%')
+      issues.push('isi progres KiP App 0–100%')
     if (!plan || issues.length) {
       errors.push(`#${a.id} · ${kegiatan}: ${issues.join('; ')}.`)
       return []
