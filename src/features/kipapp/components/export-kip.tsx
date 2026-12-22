@@ -15,9 +15,11 @@ import { previewKip } from '../lib/export'
 
 export function ExportKip({
   activities,
+  reportLabel,
   close,
 }: {
   activities: Activity[]
+  reportLabel?: string
   close: () => void
 }) {
   const { user } = useAuth()
@@ -36,7 +38,8 @@ export function ExportKip({
         type: csv ? 'text/csv;charset=utf-8' : 'application/json',
       })
     )
-    link.download = `aktivitas-kipapp-${data.tahun}-${data.periode.replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '')}.${format}`
+    const label = reportLabel ?? `${data.tahun}-${data.periode}`
+    link.download = `aktivitas-kipapp-${label.replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '')}.${format}`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     close()
@@ -52,8 +55,10 @@ export function ExportKip({
         <DialogHeader>
           <DialogTitle>Ekspor aktivitas KiPApp</DialogTitle>
           <DialogDescription>
-            {activities.length} aktivitas dipilih. Unduhan ini tidak mengirim
-            data ke KiPApp.
+            {reportLabel
+              ? `${activities.length} aktivitas dari laporan ${reportLabel}.`
+              : `${activities.length} aktivitas dipilih.`}{' '}
+            Unduhan ini tidak mengirim data ke KiPApp.
           </DialogDescription>
         </DialogHeader>
         {plans.isError ? (
@@ -65,7 +70,9 @@ export function ExportKip({
         ) : !data ? (
           <div role='alert' className='space-y-2 text-sm'>
             <strong>
-              Perbaiki pilihan atau ubah aktivitas sebelum mengunduh.
+              {reportLabel
+                ? 'Lengkapi data di menu Aktivitas atau pilih sebagian aktivitas dari sana.'
+                : 'Perbaiki pilihan atau ubah aktivitas sebelum mengunduh.'}
             </strong>
             <ul className='max-h-[45dvh] space-y-2 overflow-y-auto wrap-anywhere text-destructive'>
               {result.errors.map((error) => (
@@ -76,7 +83,7 @@ export function ExportKip({
         ) : (
           <>
             <strong className='text-sm'>
-              {data.periode} · {data.tahun}
+              Periode SKP: {data.periode} · {data.tahun}
             </strong>
             <ol className='max-h-[48dvh] divide-y overflow-y-auto rounded-md border text-sm'>
               {data.activities.map((a) => (

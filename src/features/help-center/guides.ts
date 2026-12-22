@@ -298,6 +298,7 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Buka Laporan. Pilih jenis Bulanan atau Triwulanan, pilih bulan atau triwulan, lalu pilih tahun.',
           'Periksa nama pegawai, periode, ringkasan, dan baris pada pratinjau. Perbarui aktivitas sumber jika jadwal, target, realisasi, bukti dukung, atau status perlu dikoreksi.',
           'Pilih DOCX untuk menyunting laporan di Word, Excel untuk mengolah data, atau PDF untuk menyimpan dan mencetak laporan.',
+          'Pilih KiPApp (CSV / JSON) untuk mengekspor semua kegiatan pada pratinjau. Jika ada data yang belum lengkap, perbaiki di Aktivitas. Untuk mengekspor sebagian kegiatan saja, gunakan Aktivitas → Pilih → Ekspor aktivitas.',
         ],
         images: [
           [

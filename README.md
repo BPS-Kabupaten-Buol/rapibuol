@@ -30,8 +30,10 @@ satu kali di Supabase SQL Editor sebelum memakai fitur ini.
    aktivitas. Isi deskripsi capaian. Progres mengikuti realisasi dibagi target
    kecuali diisi manual. Jika target kosong, nol, atau hasilnya melebihi 100%,
    isi progres KiPApp sendiri tanpa mengubah realisasi asli.
-3. Klik **Pilih**, centang aktivitas dalam satu periode, lalu gunakan ikon
-   **Ekspor aktivitas → KiPApp (CSV / JSON)** di bilah bawah. Tinjau dan unduh
+3. Di **Laporan**, pilih bulan atau triwulan dan tahun, lalu klik **KiPApp (CSV / JSON)**
+   untuk mengekspor seluruh rekap. Untuk sebagian kegiatan, gunakan **Aktivitas → Pilih**,
+   centang aktivitas, lalu klik **Ekspor aktivitas → KiPApp (CSV / JSON)** di bilah bawah.
+   Semua kegiatan harus berada dalam satu periode SKP. Tinjau dan unduh
    CSV untuk Excel atau JSON untuk dipakai langsung. Keduanya dapat dibaca
    melalui **Impor RapiBuol** di KiPApp. Untuk CSV, gunakan UTF-8, pemisah
    titik koma atau koma, tanggal `YYYY-MM-DD`, dan jam `HH:mm`. Jangan ubah
