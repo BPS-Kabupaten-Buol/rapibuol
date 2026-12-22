@@ -46,15 +46,15 @@ export function ExportKip({
     >
       <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
-          <DialogTitle>Ekspor aktivitas KiP App</DialogTitle>
+          <DialogTitle>Ekspor aktivitas KiPApp</DialogTitle>
           <DialogDescription>
             {activities.length} aktivitas dipilih. Unduhan ini tidak mengirim
-            data ke KiP App.
+            data ke KiPApp.
           </DialogDescription>
         </DialogHeader>
         {plans.isError ? (
           <p role='alert'>
-            RK gagal dimuat. Periksa koneksi dan migrasi KiP App di Supabase.
+            RK gagal dimuat. Periksa koneksi dan migrasi KiPApp di Supabase.
           </p>
         ) : !result ? (
           <p role='status'>Memeriksa RK…</p>
@@ -99,7 +99,7 @@ export function ExportKip({
             Tutup
           </Button>
           <Button disabled={!data} onClick={download}>
-            Unduh JSON KiP App
+            Unduh JSON KiPApp
           </Button>
         </DialogFooter>
       </DialogContent>

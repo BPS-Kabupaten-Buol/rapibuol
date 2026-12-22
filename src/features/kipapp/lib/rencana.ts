@@ -29,7 +29,7 @@ export function parsePlans(json: string, userId: string): Plan[] {
   const parsed = fileSchema.safeParse(JSON.parse(json))
   if (!parsed.success)
     throw new Error(
-      'Gunakan berkas JSON Ekspor RK KiP App versi 1 berisi 1–1.000 RK.'
+      'Gunakan berkas JSON Ekspor RK KiPApp versi 1 berisi 1–1.000 RK.'
     )
   const { tahun, periode, rencana_kinerja } = parsed.data
   const range =
@@ -51,7 +51,7 @@ export function parsePlans(json: string, userId: string): Plan[] {
     new Set(rencana_kinerja.map((r) => r.kip_rk_id)).size !==
     rencana_kinerja.length
   ) {
-    throw new Error('Ada ID RK ganda dalam berkas. Ekspor ulang dari KiP App.')
+    throw new Error('Ada ID RK ganda dalam berkas. Ekspor ulang dari KiPApp.')
   }
   return rencana_kinerja.map((r) => ({
     ...r,

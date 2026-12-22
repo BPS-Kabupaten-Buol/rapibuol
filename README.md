@@ -18,22 +18,22 @@ Supabase.
 - Impor aktivitas dari DOCX dan Google Tasks serta ekspor ke kalender.
 - Dukungan PWA, mode offline, tema terang/gelap, dan tata letak responsif.
 
-## Rencana Kinerja KiP App
+## Rencana Kinerja KiPApp
 
 Jalankan [migrasi RK](./docs/migrations/2026-12-22-kip-rencana-kinerja.sql)
 satu kali di Supabase SQL Editor sebelum memakai fitur ini.
 
-1. Di **Aktivitas → RK KiP App**, pilih JSON hasil **Ekspor RK** dari ekstensi.
+1. Di **Aktivitas → RK KiPApp**, pilih JSON hasil **Ekspor RK** dari ekstensi.
    Pastikan pegawai dan periode benar. Tinjau perubahan lalu simpan. Mengimpor
    ulang memperbarui RK yang sama tanpa menghapus RK lain.
 2. Saat membuat atau mengubah aktivitas, pilih RK yang mencakup semua tanggal
    aktivitas. Isi deskripsi capaian. Progres mengikuti realisasi dibagi target
    kecuali diisi manual. Jika target kosong, nol, atau hasilnya melebihi 100%,
-   isi progres KiP App sendiri tanpa mengubah realisasi asli.
+   isi progres KiPApp sendiri tanpa mengubah realisasi asli.
 3. Klik **Pilih**, centang aktivitas dalam satu periode, lalu gunakan ikon
-   **Ekspor aktivitas → KiP App (.json)** di bilah bawah. Tinjau dan unduh.
+   **Ekspor aktivitas → KiPApp (.json)** di bilah bawah. Tinjau dan unduh.
    File berisi data pekerjaan dan tautan bukti. Simpan secara aman. Tidak ada
-   data yang dikirim atau diajukan ke KiP App.
+   data yang dikirim atau diajukan ke KiPApp.
 
 ## Identitas Visual
 

@@ -651,7 +651,7 @@ export function ActivitiesMutateDrawer({
             {canLink && (
               <fieldset className='min-w-0 space-y-3 rounded-lg border p-3'>
                 <legend className='px-1 text-sm font-medium'>
-                  KiP App (opsional)
+                  KiPApp (opsional)
                 </legend>
                 <FormField
                   control={form.control}
@@ -680,14 +680,14 @@ export function ActivitiesMutateDrawer({
                       <FormMessage />
                       <p className='text-xs wrap-anywhere text-muted-foreground'>
                         {plans.isError
-                          ? 'RK gagal dimuat. Periksa koneksi dan migrasi KiP App.'
+                          ? 'RK gagal dimuat. Periksa koneksi dan migrasi KiPApp.'
                           : plans.isLoading
                             ? 'Memuat RK…'
                             : planId
                               ? (eligible.find((p) => p.id === planId)?.nama ??
                                 'Periksa periode RK dan rentang tanggal aktivitas.')
                               : !eligible.length
-                                ? 'Impor RK untuk tanggal ini melalui Aktivitas → RK KiP App.'
+                                ? 'Impor RK untuk tanggal ini melalui Aktivitas → RK KiPApp.'
                                 : 'Hanya RK yang mencakup seluruh tanggal aktivitas.'}
                       </p>
                     </FormItem>
@@ -700,7 +700,7 @@ export function ActivitiesMutateDrawer({
                       name='kip_capaian'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Deskripsi capaian KiP App</FormLabel>
+                          <FormLabel>Deskripsi capaian KiPApp</FormLabel>
                           <FormControl>
                             <Textarea
                               {...field}
@@ -716,7 +716,7 @@ export function ActivitiesMutateDrawer({
                       name='kip_progres'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Progres KiP App (%)</FormLabel>
+                          <FormLabel>Progres KiPApp (%)</FormLabel>
                           <FormControl>
                             <Input
                               {...field}
