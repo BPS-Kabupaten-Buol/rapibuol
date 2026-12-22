@@ -40,6 +40,7 @@ export const activitySchema = z.object({
   /** ID dari sumber luar, mis. `google-task:<id>`. */
   external_id: z.string().nullish(),
   kip_rk_id: z.uuid().nullish(),
+  kip_revision: z.uuid().optional(),
   kip_capaian: z.string().nullish(),
   kip_progres: z.number().min(0).max(100).nullish(),
 })

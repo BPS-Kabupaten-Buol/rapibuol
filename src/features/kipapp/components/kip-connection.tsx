@@ -21,7 +21,7 @@ const messages = {
 }
 
 type SourceProps = {
-  source: 'presensi' | 'rk'
+  source: 'presensi' | 'rk' | 'reconcile'
   disabled: boolean
   onPreview: (input?: File) => void
 }
@@ -57,6 +57,23 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
         return
       }
       if (data === 'cancel') return finish()
+      if (data === 'empty' && source === 'reconcile' && selected && list) {
+        finish()
+        onPreview(
+          new File(
+            [
+              JSON.stringify({
+                version: 1,
+                tahun: list.year,
+                periode: selected,
+                kegiatan: [],
+              }),
+            ],
+            'kegiatan-kipapp.json'
+          )
+        )
+        return
+      }
       if (typeof data === 'string') {
         if (data === 'connected') return finish('missing')
         return finish(
@@ -77,7 +94,15 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
         !list ||
         data?.tahun !== list.year ||
         data?.periode !== selected ||
-        !Array.isArray(data[source === 'rk' ? 'rencana_kinerja' : 'presensi'])
+        !Array.isArray(
+          data[
+            source === 'rk'
+              ? 'rencana_kinerja'
+              : source === 'reconcile'
+                ? 'kegiatan'
+                : 'presensi'
+          ]
+        )
       )
         return finish('unavailable')
       finish()
@@ -188,7 +213,11 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
               Membaca KiPApp di tab sementara…
             </>
           ) : status ? (
-            messages[status]
+            status === 'missing' && source === 'reconcile' ? (
+              'Aktifkan ekstensi RapiBuol untuk KiPApp v1.9 atau lebih baru, lalu muat ulang halaman.'
+            ) : (
+              messages[status]
+            )
           ) : list ? (
             'Periksa pratinjau sebelum menyimpan.'
           ) : (
@@ -206,24 +235,26 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
           </a>
         )}
       </div>
-      <label className='grid gap-2 text-sm'>
-        Atau pilih berkas CSV / JSON
-        <Input
-          ref={input}
-          type='file'
-          aria-label={
-            source === 'rk' ? 'Berkas RK KiPApp' : 'Berkas Presensi BPS'
-          }
-          accept='.csv,text/csv,.json,application/json'
-          disabled={busy}
-          onChange={(e) => {
-            setStatus(undefined)
-            setList(undefined)
-            setPeriod('')
-            onPreview(e.currentTarget.files?.[0])
-          }}
-        />
-      </label>
+      {source !== 'reconcile' && (
+        <label className='grid gap-2 text-sm'>
+          Atau pilih berkas CSV / JSON
+          <Input
+            ref={input}
+            type='file'
+            aria-label={
+              source === 'rk' ? 'Berkas RK KiPApp' : 'Berkas Presensi BPS'
+            }
+            accept='.csv,text/csv,.json,application/json'
+            disabled={busy}
+            onChange={(e) => {
+              setStatus(undefined)
+              setList(undefined)
+              setPeriod('')
+              onPreview(e.currentTarget.files?.[0])
+            }}
+          />
+        </label>
+      )}
     </>
   )
 }

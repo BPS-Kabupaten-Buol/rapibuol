@@ -31,7 +31,8 @@ function truncateUrl(url: string, maxLength = 30): string {
 export const activitiesColumns = (
   teams: Team[],
   units: Unit[],
-  selectionMode = false
+  selectionMode: boolean,
+  renderSync: (activity: Activity) => React.ReactNode
 ): ColumnDef<Activity>[] => [
   {
     id: 'select',
@@ -98,6 +99,12 @@ export const activitiesColumns = (
         </div>
       )
     },
+  },
+  {
+    id: 'kipapp',
+    header: 'Status KiPApp',
+    meta: { className: 'min-w-44' },
+    cell: ({ row }) => renderSync(row.original),
   },
   {
     accessorKey: 'date',

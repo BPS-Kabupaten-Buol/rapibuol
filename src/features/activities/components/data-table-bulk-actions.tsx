@@ -39,7 +39,7 @@ export function DataTableBulkActions<TData>({
   units,
 }: DataTableBulkActionsProps<TData>) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [showKip, setShowKip] = useState(false)
+  const [kipSelection, setKipSelection] = useState<Activity[]>()
   const [assignment, setAssignment] = useState<Activity[]>()
   const queryClient = useQueryClient()
 
@@ -155,7 +155,9 @@ export function DataTableBulkActions<TData>({
             <DropdownMenuItem onSelect={handleBulkExport}>
               Excel (.xlsx)
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setShowKip(true)}>
+            <DropdownMenuItem
+              onSelect={() => setKipSelection(selectedActivities)}
+            >
               KiPApp
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -207,10 +209,10 @@ export function DataTableBulkActions<TData>({
           onSaved={() => table.resetRowSelection()}
         />
       )}
-      {showKip && (
+      {kipSelection && (
         <ExportKip
-          activities={selectedActivities}
-          close={() => setShowKip(false)}
+          activities={kipSelection}
+          close={() => setKipSelection(undefined)}
         />
       )}
       <ActivitiesMultiDeleteDialog

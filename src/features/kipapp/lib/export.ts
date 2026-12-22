@@ -28,6 +28,19 @@ export type KipBatch = {
   activities: KipActivity[]
 }
 
+export function activityKey(
+  rk: string,
+  start: string,
+  end: string | null,
+  name: string
+) {
+  return [
+    rk,
+    start,
+    end || start,
+    name.trim().replace(/\s+/g, ' ').toLowerCase(),
+  ].join('|')
+}
 export function previewKip(
   activities: Activity[],
   plans: SavedPlan[],
@@ -37,6 +50,7 @@ export function previewKip(
     plans.filter((p) => p.user_id === userId).map((p) => [p.id, p])
   )
   const seen = new Set<number>()
+  const entries = new Set<string>()
   const errors: string[] = []
   const first = byId.get(activities[0]?.kip_rk_id ?? '')
   const rows = activities.flatMap((a) => {
@@ -71,6 +85,12 @@ export function previewKip(
     )
       issues.push('isi pasangan jam mulai dan selesai secara berurutan')
     const kegiatan = a.description.trim()
+    if (plan && !issues.length) {
+      const key = activityKey(plan.kip_rk_id, a.date, a.end_date, kegiatan)
+      if (entries.has(key))
+        issues.push('kegiatan serupa pada RK dan tanggal yang sama')
+      entries.add(key)
+    }
     const capaian = a.kip_capaian?.trim() ?? ''
     const dataDukung = a.link_bukti_dukung?.trim() ?? ''
     if (kegiatan.length < 10) issues.push('deskripsi minimal 10 karakter')

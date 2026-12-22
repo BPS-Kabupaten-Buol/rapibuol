@@ -55,7 +55,9 @@ export function RealizationEditor({
         { queryKey: ['activities'] },
         (list) =>
           list?.map((item) =>
-            item.id === updated.id ? { ...item, realization } : item
+            item.id === updated.id
+              ? { ...item, realization, kip_revision: updated.kip_revision }
+              : item
           )
       )
       queryClient.invalidateQueries({ queryKey: ['tasks_period'] })

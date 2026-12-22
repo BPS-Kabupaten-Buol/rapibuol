@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { CloudUpload, LoaderCircle } from 'lucide-react'
 import { useAuth } from '@/context/auth-provider'
 import { Button } from '@/components/ui/button'
@@ -12,22 +12,11 @@ import {
 } from '@/components/ui/dialog'
 import { type Activity } from '@/features/activities/data/schema'
 import { usePlans } from '../api/rencana'
+import { useKipSync } from '../api/sync'
 import { activitiesCsv } from '../lib/csv'
-import { type KipBatch, previewKip } from '../lib/export'
-
-const messages = {
-  missing:
-    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.8 atau lebih baru, lalu muat ulang halaman.',
-  busy: 'Ekstensi sedang digunakan. Tunggu proses sebelumnya selesai.',
-  login: 'Masuk lewat SSO di tab KiPApp, lalu ulangi dari sini.',
-  'no-period': 'Periode SKP tidak tersedia di akun KiPApp ini.',
-  'too-large': 'Data melebihi 2 MB. Pilih lebih sedikit aktivitas.',
-  unavailable: 'Koneksi terputus. Periksa daftar KiPApp sebelum mencoba lagi.',
-  paused: 'Antrean dijeda. Periksa tab KiPApp untuk melanjutkan.',
-  unverified:
-    'Hasil Save belum pasti. Periksa daftar KiPApp sebelum mengulang.',
-  blocked: 'Antrean berhenti. Periksa pesan pada formulir KiPApp.',
-}
+import { previewKip } from '../lib/export'
+import { canSend } from '../lib/sync'
+import { useKipSave } from './use-kip-save'
 
 export function ExportKip({
   activities,
@@ -40,76 +29,23 @@ export function ExportKip({
 }) {
   const { user } = useAuth()
   const plans = usePlans(true)
-  const [batch, setBatch] = useState<KipBatch | null>(null)
+  const sync = useKipSync(activities)
+  const { save, batch, saving, status } = useKipSave(user?.id ?? '')
+  const [all, setAll] = useState(false)
+  const remaining = activities.filter((a) => canSend(sync.statuses.get(a.id)))
+  const excluded = activities.length - remaining.length
+  const fileOnly = all || sync.isError
+  const rows = fileOnly ? activities : remaining
   const result =
-    !batch && user && plans.data && !plans.isError && !plans.isFetching
-      ? previewKip(activities, plans.data, user.id)
+    !batch &&
+    user &&
+    plans.data &&
+    !plans.isError &&
+    !plans.isFetching &&
+    !sync.isLoading
+      ? previewKip(rows, plans.data, user.id)
       : null
-  const [status, setStatus] = useState('')
-  const [saving, setSaving] = useState(false)
-  const request = useRef<AbortController | null>(null)
-  useEffect(() => () => request.current?.abort(), [])
   const data = batch ?? result?.data
-
-  function save(button: HTMLButtonElement) {
-    if (!data || request.current) return
-    const id = crypto.randomUUID()
-    const controller = new AbortController()
-    request.current = controller
-    const { signal } = controller
-    const total = data.activities.length
-    let count = 0
-    let timer = window.setTimeout(() => finish(messages.missing), 1800)
-    function finish(message: string, keep = false) {
-      controller.abort()
-      request.current = null
-      setSaving(false)
-      setStatus(message)
-      if (!keep) setBatch(null)
-    }
-    function receive(event: Event) {
-      if (!(event instanceof CustomEvent)) return
-      const value = event.detail
-      const state = typeof value === 'string' ? value : value?.state
-      if (state === 'cancel') return finish('Penyimpanan dibatalkan.')
-      if (typeof value?.error === 'string') return finish(value.error)
-      if (typeof value === 'object' && value !== null) {
-        if (
-          !Number.isInteger(value.saved) ||
-          value.saved < count ||
-          value.saved > total
-        )
-          return
-        count = value.saved
-      }
-      const progress = `${count}/${total} aktivitas terverifikasi.`
-      if (state === 'checking' || state === 'saving') {
-        window.clearTimeout(timer)
-        timer = window.setTimeout(
-          () => finish(`${progress} ${messages.unavailable}`, true),
-          120000
-        )
-        setStatus(`${progress} Jeda Save otomatis di tab KiPApp jika perlu.`)
-      } else if (state === 'done' && count === total) {
-        finish(`${progress} Belum dikirim untuk penilaian.`, true)
-      } else if (Object.prototype.hasOwnProperty.call(messages, state)) {
-        const reason = messages[state as keyof typeof messages]
-        if (typeof value === 'string') finish(reason)
-        else finish(`${progress} ${reason}`, true)
-      }
-    }
-    signal.addEventListener('abort', () => window.clearTimeout(timer))
-    window.addEventListener(`rapibuol:kipapp:${id}`, receive, { signal })
-    setBatch(data)
-    setSaving(true)
-    setStatus('Menghubungkan ke ekstensi…')
-    button.dispatchEvent(
-      new CustomEvent('rapibuol:save-kipapp', {
-        bubbles: true,
-        detail: { id, payload: JSON.stringify(data) },
-      })
-    )
-  }
   function download(format: 'csv' | 'json') {
     if (!data) return
     const link = document.createElement('a')
@@ -145,12 +81,43 @@ export function ExportKip({
             Tinjau sebelum menyimpan atau mengunduh.
           </DialogDescription>
         </DialogHeader>
+        {!batch &&
+          !sync.isLoading &&
+          (sync.isError ? (
+            <p className='text-sm text-destructive' role='alert'>
+              Status sinkronisasi tidak tersedia. Hanya unduhan berkas yang
+              diizinkan.
+            </p>
+          ) : (
+            excluded > 0 && (
+              <div className='space-y-2 text-sm'>
+                <p>
+                  {remaining.length} belum tersinkron atau gagal. {excluded}{' '}
+                  sudah tersinkron, berubah, atau perlu diperiksa dan tidak
+                  dikirim ulang.
+                </p>
+                <label className='flex items-center gap-2'>
+                  <input
+                    type='checkbox'
+                    checked={all}
+                    onChange={(e) => setAll(e.target.checked)}
+                  />
+                  Sertakan semua untuk unduhan berkas saja
+                </label>
+              </div>
+            )
+          ))}
         {!batch && plans.isError ? (
           <p role='alert'>
             RK gagal dimuat. Periksa koneksi dan migrasi KiPApp di Supabase.
           </p>
         ) : !batch && !result ? (
           <p role='status'>Memeriksa RK…</p>
+        ) : !batch && !rows.length ? (
+          <p role='status'>
+            Tidak ada aktivitas yang aman untuk dikirim ulang. Gunakan Cocokkan
+            di Laporan untuk memeriksa KiPApp.
+          </p>
         ) : !data ? (
           <div role='alert' className='space-y-2 text-sm'>
             <strong>
@@ -187,26 +154,28 @@ export function ExportKip({
                 </li>
               ))}
             </ol>
-            <div className='space-y-2 rounded-md border bg-muted/30 p-3 text-sm'>
-              <p role='status' className='text-muted-foreground'>
-                {status ||
-                  'Pastikan akun KiPApp milik Anda. Setelah konfirmasi, tab KiPApp akan terbuka dan menyimpan kegiatan sebagai capaian SKP, tanpa mengirimnya untuk penilaian.'}
-              </p>
-              <Button
-                type='button'
-                className='w-full'
-                data-kip-save
-                disabled={!!batch}
-                onClick={(e) => save(e.currentTarget)}
-              >
-                {saving ? (
-                  <LoaderCircle className='animate-spin' />
-                ) : (
-                  <CloudUpload />
-                )}
-                {saving ? 'Menyimpan ke KiPApp…' : 'Simpan ke KiPApp'}
-              </Button>
-            </div>
+            {(batch || !fileOnly) && (
+              <div className='space-y-2 rounded-md border bg-muted/30 p-3 text-sm'>
+                <p role='status' className='text-muted-foreground'>
+                  {status ||
+                    'Pastikan akun KiPApp milik Anda. Setelah konfirmasi, tab KiPApp akan terbuka dan menyimpan kegiatan sebagai capaian SKP, tanpa mengirimnya untuk penilaian.'}
+                </p>
+                <Button
+                  type='button'
+                  className='w-full'
+                  data-kip-save
+                  disabled={!!batch}
+                  onClick={(e) => save(e.currentTarget, data, rows)}
+                >
+                  {saving ? (
+                    <LoaderCircle className='animate-spin' />
+                  ) : (
+                    <CloudUpload />
+                  )}
+                  {saving ? 'Menyimpan ke KiPApp…' : 'Simpan ke KiPApp'}
+                </Button>
+              </div>
+            )}
           </>
         )}
         <DialogFooter className='grid grid-cols-2 sm:flex'>

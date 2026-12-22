@@ -16,6 +16,7 @@ import {
 import {
   Check,
   Download,
+  History,
   LayoutGrid,
   ListChecks,
   Table as TableIcon,
@@ -44,6 +45,9 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
+import { useKipSync } from '@/features/kipapp/api/sync'
+import { KipHistory } from '@/features/kipapp/components/kip-history'
+import { syncLabels, type SyncStatus } from '@/features/kipapp/lib/sync'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
 import { type Activity } from '../data/schema'
@@ -75,6 +79,14 @@ const DATE_FILTER_LABELS: Record<DateFilter, string> = {
   month: 'Bulan Ini',
 }
 
+const syncDots: Record<SyncStatus, string> = {
+  pending: 'bg-muted-foreground/60',
+  synced: 'bg-emerald-500',
+  failed: 'bg-destructive',
+  changed: 'bg-amber-500',
+  uncertain: 'bg-orange-500',
+}
+
 const MONTH_LABELS = [
   'Januari',
   'Februari',
@@ -102,6 +114,37 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
     queryKey: ['units'],
     queryFn: getUnits,
   })
+
+  const sync = useKipSync(data)
+  const [syncFilter, setSyncFilter] = useState<SyncStatus | 'all'>('all')
+  const [history, setHistory] = useState<Activity[]>()
+  const syncMessage = sync.isError
+    ? 'Status tidak tersedia'
+    : sync.isLoading
+      ? 'Memuat status…'
+      : null
+
+  function renderSync(activity: Activity) {
+    const status = sync.statuses.get(activity.id)
+    return (
+      <Button
+        variant='outline'
+        size='sm'
+        className='h-auto min-h-6 max-w-full gap-1.5 px-2 py-0.5 text-xs whitespace-normal'
+        title='Lihat riwayat sinkronisasi KiPApp'
+        aria-haspopup='dialog'
+        onClick={() => setHistory([activity])}
+      >
+        {status && !syncMessage && (
+          <span
+            className={cn('size-2 shrink-0 rounded-full', syncDots[status])}
+          />
+        )}
+        KiPApp:{' '}
+        {syncMessage ?? (status ? syncLabels[status] : 'Tidak diketahui')}
+      </Button>
+    )
+  }
 
   // Date preset filter state - default: today
   const [dateFilter, setDateFilter] = useState<DateFilter>('today')
@@ -164,8 +207,13 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
   const filteredData = useMemo(() => {
     const range = period ? getMonthRange(period) : getPresetRange(dateFilter)
 
-    return data.filter((activity) => isActivityWithinRange(activity, range))
-  }, [data, dateFilter, period])
+    return data.filter(
+      (activity) =>
+        isActivityWithinRange(activity, range) &&
+        (syncFilter === 'all' ||
+          (!syncMessage && sync.statuses.get(activity.id) === syncFilter))
+    )
+  }, [data, dateFilter, period, syncFilter, syncMessage, sync.statuses])
 
   // Local UI-only states
   const [rowSelection, setRowSelection] = useState({})
@@ -206,7 +254,7 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
     getRowId: (activity) => String(activity.id),
     // Autosave tidak boleh mereset halaman dan memicu navigasi drawer.
     autoResetPageIndex: false,
-    columns: activitiesColumns(teams, units, selectionMode),
+    columns: activitiesColumns(teams, units, selectionMode, renderSync),
     state: {
       sorting,
       columnVisibility,
@@ -252,6 +300,7 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
     ensurePageInRange(pageCount)
   }, [pageCount, ensurePageInRange])
 
+  const filteredRows = table.getFilteredRowModel().rows
   const selectedCount = table.getFilteredSelectedRowModel().rows.length
 
   const stopSelectionMode = () => {
@@ -310,8 +359,14 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
               variant='outline'
               size='sm'
               className='h-8 gap-1.5'
-              onClick={() => exportActivities(filteredData, teams, units)}
-              disabled={filteredData.length === 0}
+              onClick={() =>
+                exportActivities(
+                  filteredRows.map((row) => row.original),
+                  teams,
+                  units
+                )
+              }
+              disabled={filteredRows.length === 0}
             >
               <Download className='h-3.5 w-3.5' />
               <span className='max-sm:hidden'>Export</span>
@@ -360,7 +415,7 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
                         variant='secondary'
                         className='ml-1.5 h-4 px-1 text-[10px]'
                       >
-                        {filteredData.length}
+                        {filteredRows.length}
                       </Badge>
                     )}
                   </Button>
@@ -423,6 +478,49 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
           </div>
         }
       />
+      <div className='flex flex-wrap items-center gap-2'>
+        <Select
+          value={syncFilter}
+          onValueChange={(value) => {
+            setSyncFilter(value as SyncStatus | 'all')
+            if (pagination.pageIndex) table.setPageIndex(0)
+          }}
+        >
+          <SelectTrigger
+            size='sm'
+            aria-label='Status sinkronisasi KiPApp'
+            className='max-w-full text-xs'
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value='all'>Semua status KiPApp</SelectItem>
+            {Object.entries(syncLabels).map(([value, label]) => (
+              <SelectItem key={value} value={value} disabled={!!syncMessage}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          variant='outline'
+          size='sm'
+          className='h-8 text-xs'
+          aria-haspopup='dialog'
+          disabled={!filteredRows.length}
+          onClick={() => setHistory(filteredRows.map((row) => row.original))}
+        >
+          <History /> Riwayat KiPApp ({filteredRows.length})
+        </Button>
+        {syncMessage && (
+          <span role='status' className='text-xs text-muted-foreground'>
+            KiPApp: {syncMessage}
+          </span>
+        )}
+      </div>
+      {history && (
+        <KipHistory activities={history} close={() => setHistory(undefined)} />
+      )}
       {selectionMode && (
         <div className='flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm'>
           <Check className='h-4 w-4 shrink-0 text-emerald-500' />
@@ -549,7 +647,7 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
               ) : (
                 <TableRow>
                   <TableCell
-                    colSpan={activitiesColumns(teams, units).length}
+                    colSpan={table.getVisibleLeafColumns().length}
                     className='h-24 text-center'
                   >
                     Tidak ada hasil.
@@ -580,7 +678,12 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
           ))}
         </div>
       ) : (
-        <ActivitiesCards table={table} teams={teams} units={units} />
+        <ActivitiesCards
+          table={table}
+          teams={teams}
+          units={units}
+          renderSync={renderSync}
+        />
       )}
       <DataTablePagination table={table} className='mt-auto' />
       <DataTableBulkActions table={table} teams={teams} units={units} />

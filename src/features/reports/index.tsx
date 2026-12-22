@@ -27,6 +27,7 @@ import {
   getActivityAchievement,
 } from '@/features/activities/lib/activity-achievement'
 import { ExportKip } from '@/features/kipapp/components/export-kip'
+import { SyncSummary } from '@/features/kipapp/components/sync-summary'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
 import { ReportPreview } from './components/report-preview'
@@ -299,6 +300,14 @@ export function ReportsPage() {
             </Select>
           </div>
         </div>
+        {!isLoading && !isError && report.rows.length > 0 && (
+          <SyncSummary
+            key={input.periodLabel}
+            activities={report.rows}
+            all={activities}
+            openExport={() => setShowKip(true)}
+          />
+        )}
         <ReportPreview
           input={input}
           isLoading={isLoading}

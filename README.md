@@ -22,6 +22,11 @@ Supabase.
 
 Jalankan [migrasi RK](./docs/migrations/2026-12-22-kip-rencana-kinerja.sql)
 satu kali di Supabase SQL Editor sebelum memakai fitur ini.
+Untuk riwayat dan pencocokan, jalankan [migrasi sinkronisasi](./docs/migrations/2026-12-23-kip-sync.sql) setelah migrasi RK dan gunakan ekstensi v1.9.0 atau lebih baru.
+
+Di **Aktivitas**, pilih status KiPApp untuk menyaring kegiatan. Klik status kegiatan untuk melihat waktu, hasil, dan alasan kegagalan. **Coba ulang** membuka pratinjau baru, bukan langsung menyimpan.
+
+Di **Laporan → Cocokkan dengan KiPApp**, pilih periode SKP dan ambil daftar Pelaksanaan. Tinjau pasangan dengan RK, tanggal, dan deskripsi yang sama. Pastikan jam dan progres sesuai sebelum mencentang. Hanya pasangan unik yang bisa ditandai tersinkron. Ini tidak mengubah KiPApp. Jika Save terputus dan tidak ditemukan, periksa akun dan daftar asli sebelum mengizinkan pengulangan. Tunggu dua menit jika proses baru saja terputus.
 
 1. Di **RK KiPApp → Impor RK** atau **Aktivitas → RK KiPApp**, pilih CSV atau JSON dari **Ekspor RK** di ekstensi.
    Pastikan pegawai dan periode benar. Tinjau perubahan lalu simpan. Mengimpor
@@ -34,7 +39,7 @@ satu kali di Supabase SQL Editor sebelum memakai fitur ini.
 3. Di **Laporan**, pilih bulan atau triwulan dan tahun, lalu klik **KiPApp**
    untuk mengekspor seluruh rekap. Untuk sebagian kegiatan, gunakan **Aktivitas → Pilih**,
    centang aktivitas, lalu klik **Ekspor aktivitas → KiPApp** di bilah bawah.
-   Semua kegiatan harus berada dalam satu periode SKP. Dengan ekstensi v1.8 atau
+   Semua kegiatan harus berada dalam satu periode SKP. Hanya aktivitas yang belum tersinkron atau gagal sebelum Save yang bisa dikirim. Aktivitas yang berubah setelah sinkron tidak dibuat ulang. Dengan ekstensi v1.9 atau
    lebih baru, pilih **Simpan ke KiPApp**. Periksa akun, periode, dan jumlah kegiatan
    sebelum konfirmasi. Biarkan kedua tab terbuka sampai selesai. Tab KiPApp memilih
    periode dan menjalankan Save otomatis. Jika diminta login SSO, masuk lalu ulangi

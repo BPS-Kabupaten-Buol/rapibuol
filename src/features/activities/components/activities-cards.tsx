@@ -37,6 +37,7 @@ interface ActivitiesCardsProps {
   table: Table<Activity>
   teams: Team[]
   units: Unit[]
+  renderSync: (activity: Activity) => React.ReactNode
 }
 
 function calcDuration(start: string | null, end: string | null): string | null {
@@ -152,7 +153,12 @@ function CardActions({
   )
 }
 
-export function ActivitiesCards({ table, teams, units }: ActivitiesCardsProps) {
+export function ActivitiesCards({
+  table,
+  teams,
+  units,
+  renderSync,
+}: ActivitiesCardsProps) {
   const { setDetailActivity, selectionMode } = useActivities()
   const rows = table.getRowModel().rows
 
@@ -225,6 +231,7 @@ export function ActivitiesCards({ table, teams, units }: ActivitiesCardsProps) {
                     {duration}
                   </span>
                 )}
+                {renderSync(activity)}
               </div>
 
               {/* Description */}

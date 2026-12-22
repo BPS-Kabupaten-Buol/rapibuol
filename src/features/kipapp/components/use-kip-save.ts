@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import type { Activity } from '@/features/activities/data/schema'
+import { recordSync, syncKey } from '../api/sync'
+import type { KipBatch } from '../lib/export'
+import { outcomes, type Outcome } from '../lib/sync'
+
+const messages = {
+  missing:
+    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.9 atau lebih baru, lalu muat ulang halaman.',
+  busy: 'Ekstensi sedang digunakan. Tunggu proses sebelumnya selesai.',
+  login: 'Masuk lewat SSO di tab KiPApp, lalu ulangi dari sini.',
+  'no-period': 'Periode SKP tidak tersedia di akun KiPApp ini.',
+  'too-large': 'Data melebihi 2 MB. Pilih lebih sedikit aktivitas.',
+  cancel: 'Penyimpanan dibatalkan.',
+  unavailable: 'Koneksi terputus. Periksa daftar KiPApp sebelum mencoba lagi.',
+}
+
+export function useKipSave(userId: string) {
+  const cache = useQueryClient()
+  const [batch, setBatch] = useState<KipBatch | null>(null)
+  const [status, setStatus] = useState('')
+  const [saving, setSaving] = useState(false)
+  const request = useRef<AbortController | null>(null)
+  useEffect(() => () => request.current?.abort(), [userId])
+
+  function save(button: HTMLButtonElement, data: KipBatch, rows: Activity[]) {
+    if (
+      request.current ||
+      rows.length !== data.activities.length ||
+      !rows.length
+    )
+      return
+    const id = crypto.randomUUID()
+    const controller = new AbortController()
+    request.current = controller
+    const { signal } = controller
+    let count = 0,
+      reserved = false
+    let queue = Promise.resolve()
+    let timer = window.setTimeout(() => finish(messages.missing), 1800)
+    function finish(message: string, keep = false) {
+      controller.abort()
+      request.current = null
+      setSaving(false)
+      setStatus(message)
+      if (!keep) setBatch(null)
+      if (keep) void cache.invalidateQueries({ queryKey: syncKey(userId) })
+    }
+    async function record(outcome: Outcome) {
+      await recordSync(userId, id, [{ activity: rows[count], outcome }])
+      reserved = outcome === 'starting'
+    }
+    async function receive(value: unknown) {
+      if (signal.aborted) return
+      if (typeof value === 'string') {
+        if (value === 'checking') {
+          setStatus('Memeriksa sesi dan periode KiPApp…')
+        } else if (Object.prototype.hasOwnProperty.call(messages, value))
+          return finish(messages[value as keyof typeof messages])
+        else return
+      } else {
+        if (!value || typeof value !== 'object') return
+        if ('error' in value && typeof value.error === 'string')
+          return finish(value.error)
+        if (
+          !('state' in value) ||
+          !('saved' in value) ||
+          typeof value.saved !== 'number'
+        )
+          return
+        const { state, saved } = value
+        if (state === 'starting' && saved === count && !reserved) {
+          // Jangan izinkan klik Save sebelum status aman meski tab ditutup.
+          try {
+            await record('starting')
+          } finally {
+            window.dispatchEvent(
+              new CustomEvent(`rapibuol:reserved:${id}:${count}`, {
+                detail: reserved && !signal.aborted,
+              })
+            )
+          }
+        } else if (
+          (state === 'saving' || state === 'done') &&
+          reserved &&
+          saved === count + 1 &&
+          (state === 'done') === (saved === rows.length)
+        ) {
+          await record('saved')
+          count++
+          if (state === 'done')
+            return finish(
+              `${count}/${rows.length} aktivitas terverifikasi. Belum dikirim untuk penilaian.`,
+              true
+            )
+        } else if (
+          saved === count &&
+          (state === 'blocked' ||
+            state === 'rk-error' ||
+            state === 'date-error' ||
+            state === 'field-error' ||
+            state === 'paused' ||
+            state === 'duplicate' ||
+            state === 'unverified' ||
+            state === 'unavailable')
+        ) {
+          if (reserved || state !== 'paused') await record(state)
+          return finish(
+            `${count}/${rows.length} aktivitas terverifikasi. ${outcomes[state]}`,
+            true
+          )
+        } else return
+        setStatus(
+          `${count}/${rows.length} aktivitas terverifikasi. Jeda Save otomatis di tab KiPApp jika perlu.`
+        )
+      }
+      window.clearTimeout(timer)
+      timer = window.setTimeout(
+        () =>
+          finish(
+            `${count}/${rows.length} terverifikasi. ${messages.unavailable}`,
+            true
+          ),
+        120000
+      )
+    }
+    signal.addEventListener('abort', () => window.clearTimeout(timer))
+    window.addEventListener(
+      `rapibuol:kipapp:${id}`,
+      (event) => {
+        if (!(event instanceof CustomEvent)) return
+        queue = queue
+          .then(() => receive(event.detail))
+          .catch((error: unknown) => {
+            finish(
+              `${error instanceof Error ? error.message : 'Gagal mencatat status.'} Periksa daftar KiPApp sebelum mencoba lagi.`,
+              true
+            )
+          })
+      },
+      { signal }
+    )
+    setBatch(data)
+    setSaving(true)
+    setStatus('Menghubungkan ke ekstensi…')
+    button.dispatchEvent(
+      new CustomEvent('rapibuol:sync-kipapp', {
+        bubbles: true,
+        detail: { id, payload: JSON.stringify(data), track: true },
+      })
+    )
+  }
+  return { save, batch, status, saving }
+}

@@ -15,6 +15,7 @@ import {
   parsePlans,
   comparePlans,
 } from './rencana.ts'
+import { canSend, compareKip, syncStatus, type SyncEntry } from './sync.ts'
 
 const input = {
   version: 1,
@@ -175,6 +176,131 @@ const activity: Activity = {
   updated_at: null,
   notes: 'Catatan pribadi',
 }
+
+test('Save baru diakui setelah verifikasi; hanya yang belum dikirim dan gagal aman diulang', () => {
+  const row = { ...activity, kip_revision: 'v1' }
+  const entry: SyncEntry = {
+    activity_id: row.id,
+    revision: 'v1',
+    created_at: '',
+    outcome: 'saved',
+  }
+  assert.equal(syncStatus(row, entry), 'synced')
+  assert.equal(syncStatus({ ...row, kip_revision: 'v2' }, entry), 'changed')
+  assert.equal(syncStatus(row, { ...entry, outcome: 'matched' }), 'synced')
+  for (const outcome of [
+    'starting',
+    'duplicate',
+    'unavailable',
+    'unverified',
+  ] as const) {
+    assert.equal(syncStatus(row, { ...entry, outcome }), 'uncertain')
+  }
+  for (const outcome of [
+    'blocked',
+    'rk-error',
+    'date-error',
+    'field-error',
+  ] as const)
+    assert.equal(syncStatus(row, { ...entry, outcome }), 'failed')
+  assert.equal(syncStatus(row, { ...entry, outcome: 'absent' }), 'pending')
+  assert.equal(syncStatus(row), 'pending')
+  assert.deepEqual(
+    (['synced', 'pending', 'failed', 'changed', 'uncertain'] as const).filter(
+      canSend
+    ),
+    ['pending', 'failed']
+  )
+  assert.equal(canSend(undefined), false)
+})
+
+test('blokir duplikat pada RK dan rentang sama termasuk perbedaan kapital dan spasi', () => {
+  const other = { ...activity, id: 13, description: ' MENYUSUN   Tabel ' }
+  assert.match(
+    previewKip([activity, other], [saved], 'owner').errors[0],
+    /serupa/
+  )
+  assert.ok(
+    previewKip([activity, { ...other, end_date: null }], [saved], 'owner').data
+  )
+})
+
+test('rekonsiliasi hanya satu lawan satu, tanpa mengubah aktivitas lain atau menebak periode', () => {
+  const local = { ...activity, kip_revision: 'v1' }
+  const remote = {
+    rk_id: '009',
+    tanggal: local.date,
+    tanggalSelesai: local.end_date,
+    kegiatan: ' menyusun   TABEL ',
+    capaian: local.kip_capaian,
+    dataDukung: local.link_bukti_dukung,
+    skp: true,
+  }
+  const compare = (
+    kegiatan: unknown[],
+    all = [local],
+    latest = new Map<number, SyncEntry>()
+  ) =>
+    compareKip(
+      { version: 1, tahun: 2026, periode: input.periode, kegiatan },
+      all,
+      [local],
+      [saved],
+      'owner',
+      latest
+    ).rows[0]
+  assert.equal(compare([remote]).action, 'matched')
+  assert.equal(compare([remote, remote]).action, undefined)
+  assert.equal(
+    compare([remote], [local, { ...local, id: 33 }]).action,
+    undefined
+  )
+  assert.equal(
+    compare([remote], [local, { ...local, id: 33, user_id: 'lain' }]).action,
+    'matched'
+  )
+  for (const patch of [
+    { rk_id: '9' },
+    { tanggalSelesai: null },
+    { skp: false },
+    { capaian: 'Berbeda' },
+    { dataDukung: '' },
+    { kegiatan: 'Menyusun tabel laporan' },
+  ])
+    assert.equal(compare([{ ...remote, ...patch }]).action, undefined)
+  assert.throws(
+    () => compare([{ ...remote, tanggal: '2026-06-30' }]),
+    /periode/
+  )
+  assert.throws(
+    () => compare([{ ...remote, pegawai: 'rahasia' }]),
+    /tidak valid/
+  )
+  const entry: SyncEntry = {
+    activity_id: local.id,
+    revision: 'v1',
+    outcome: 'unverified',
+    created_at: '',
+  }
+  assert.equal(compare([]).action, undefined)
+  assert.equal(
+    compare([], [local], new Map([[local.id, entry]])).action,
+    'absent'
+  )
+  assert.equal(
+    compare([], [local], new Map([[local.id, { ...entry, revision: 'old' }]]))
+      .action,
+    undefined
+  )
+  assert.equal(
+    compare(
+      [remote],
+      [local],
+      new Map([[local.id, { ...entry, outcome: 'saved' }]])
+    ).action,
+    undefined
+  )
+})
 
 test('RK massal harus milik akun dan mencakup seluruh rentang aktivitas utama', () => {
   const first = { ...activity, end_date: null }
