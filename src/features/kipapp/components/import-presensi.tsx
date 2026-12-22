@@ -13,9 +13,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { presensiError, previewPresensi, savePresensi } from '../api/presensi'
 import type { PresensiRow } from '../lib/presensi'
+import { KipConnection } from './kip-connection'
 
 export function ImportPresensi() {
   const { user } = useAuth()
@@ -86,23 +86,20 @@ function ImportForm({ userId, close }: { userId: string; close: () => void }) {
       <DialogHeader>
         <DialogTitle>Impor Presensi BPS</DialogTitle>
         <DialogDescription>
-          Pilih CSV atau JSON dari KiPApp → List Aktivitas → Presensi. Pastikan
-          berkas milik Anda karena tidak memuat identitas pegawai.
+          Ambil log dari List Aktivitas → Presensi. Pastikan akun KiPApp dan
+          RapiBuol milik Anda.
         </DialogDescription>
       </DialogHeader>
-      <Input
-        type='file'
-        aria-label='Berkas Presensi BPS'
-        accept='.csv,text/csv,.json,application/json'
+      <KipConnection
+        source='presensi'
         disabled={busy}
-        onChange={(e) => {
-          const input = e.currentTarget.files?.[0]
+        onPreview={(input) => {
           save.reset()
           if (input) preview.mutate(input)
           else preview.reset()
         }}
       />
-      {preview.isPending && <p role='status'>Memeriksa berkas dan duplikat…</p>}
+      {preview.isPending && <p role='status'>Memeriksa data dan duplikat…</p>}
       {error && (
         <p role='alert' className='text-sm text-destructive'>
           {presensiError(error)}
@@ -115,7 +112,7 @@ function ImportForm({ userId, close }: { userId: string; close: () => void }) {
             <p>
               {fresh.length} baru · {file.rows.length - fresh.length} sudah
               diimpor
-              {file.repeated > 0 && ` · ${file.repeated} duplikat dalam berkas`}
+              {file.repeated > 0 && ` · ${file.repeated} duplikat dalam data`}
             </p>
             <p className='text-muted-foreground'>
               Jam catat masuk ke catatan, bukan jam kerja. Log masuk dan pulang

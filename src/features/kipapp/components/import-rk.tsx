@@ -13,9 +13,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { importPlans, usePlans } from '../api/rencana'
 import { comparePlans, parsePlans, type Plan } from '../lib/rencana'
+import { KipConnection } from './kip-connection'
 
 export function ImportRK({ compact = true }: { compact?: boolean }) {
   const { user } = useAuth()
@@ -96,16 +96,14 @@ function ImportForm({ userId, close }: { userId: string; close: () => void }) {
       <DialogHeader>
         <DialogTitle>Impor Rencana Kinerja</DialogTitle>
         <DialogDescription>
-          Pilih CSV atau JSON dari Ekspor RK KiPApp. Pastikan berkas milik Anda
-          karena berkas tidak memuat identitas pegawai.
+          Ambil RK dari Perencanaan Kinerja. Pastikan akun KiPApp dan RapiBuol
+          milik Anda.
         </DialogDescription>
       </DialogHeader>
-      <Input
-        type='file'
-        aria-label='Berkas RK KiPApp'
-        accept='.csv,text/csv,.json,application/json'
+      <KipConnection
+        source='rk'
         disabled={reading || save.isPending}
-        onChange={(e) => void preview(e.target.files?.[0])}
+        onPreview={preview}
       />
       {error && (
         <p role='alert' className='text-sm text-destructive'>

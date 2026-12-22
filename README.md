@@ -41,10 +41,20 @@ satu kali di Supabase SQL Editor sebelum memakai fitur ini.
    judul kolom, ID, atau periode. Saat membuka CSV di Excel, pilih tipe teks
    untuk kolom ID agar digit awal tidak hilang.
    File berisi data pekerjaan dan tautan bukti. Simpan secara aman.
-4. Ekstensi mengisi draf dan mencentang **Masukan ke capaian SKP**. Periksa
-   lalu klik **Save**. Draf berikutnya dibuka setelah kegiatan tersimpan dan
-   muncul di daftar. **Cancel** menjeda antrean. Ekstensi tidak menekan Save
-   atau mengajukan kegiatan untuk penilaian.
+4. Ekstensi mengisi draf dan mencentang **Masukan ke capaian SKP**. Periksa akun,
+   periode, dan draf. Klik **Save** untuk menyimpan satu kegiatan atau **Mulai
+   Save otomatis** dan konfirmasi untuk menyimpan semua kegiatan yang tersisa.
+   Ekstensi menunggu kegiatan muncul di daftar sebelum melanjutkan. **Jeda Save
+   otomatis** atau **Cancel** menghentikan antrean, bukan membatalkan kegiatan
+   yang sudah disimpan. Pengajuan untuk penilaian tetap manual.
+
+Untuk mengambil data tanpa berkas, gunakan ekstensi RapiBuol untuk KiPApp v1.7
+atau lebih baru di profil browser yang sama. Di dialog impor Presensi atau RK,
+klik **Cek koneksi KiPApp**, pilih tahun dan periode SKP, lalu **Ambil dari
+KiPApp**. Biarkan tab sementara di latar belakang. Jika perlu, masuk lewat SSO
+lalu coba lagi. Pastikan kedua akun milik Anda karena identitas tidak dicocokkan.
+Periksa pratinjau sebelum menekan **Impor** atau **Simpan**. Impor CSV dan JSON
+tetap tersedia tanpa ekstensi.
 
 Di menu **RK KiPApp**, cari nama atau ID, pilih periode, dan klik jumlah aktivitas
 untuk melihat pekerjaan terkait. **Edit** hanya mengubah data di RapiBuol. Nama
