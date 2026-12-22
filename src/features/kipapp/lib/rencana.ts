@@ -11,6 +11,8 @@ const row = z.strictObject({
   jumlah_iki: z.int().nonnegative().max(2147483647),
 })
 
+export const planChanges = row.omit({ kip_rk_id: true })
+
 const fileSchema = z.strictObject({
   version: z.literal(1),
   tahun: z.int().min(2000).max(9999),
@@ -26,6 +28,30 @@ export type Plan = z.infer<typeof row> & {
   user_id: string
 }
 export type SavedPlan = Plan & { id: string }
+
+export type ManagedPlan = SavedPlan & {
+  synced_at: string
+  activities?: { count: number }[]
+}
+
+export function periodLabel(plan: Plan) {
+  return `${plan.tahun} · ${plan.periode}`
+}
+
+export function filterPlans<T extends SavedPlan>(
+  plans: T[],
+  period: string,
+  query: string
+) {
+  const term = query.trim().toLowerCase().replace(/^#/, '')
+  return plans.filter(
+    (p) =>
+      (!period || periodLabel(p) === period) &&
+      (!term ||
+        p.nama.toLowerCase().includes(term) ||
+        p.kip_rk_id.includes(term))
+  )
+}
 
 export function parsePlans(source: string, userId: string): Plan[] {
   const input = source.trimStart()

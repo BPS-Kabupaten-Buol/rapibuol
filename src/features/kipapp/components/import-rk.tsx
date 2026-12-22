@@ -17,21 +17,25 @@ import { Input } from '@/components/ui/input'
 import { importPlans, usePlans } from '../api/rencana'
 import { comparePlans, parsePlans, type Plan } from '../lib/rencana'
 
-export function ImportRK() {
+export function ImportRK({ compact = true }: { compact?: boolean }) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
-          variant='outline'
+          variant={compact ? 'outline' : 'default'}
           title='Impor RK KiPApp'
           aria-label='Impor RK KiPApp'
         >
-          <FileUp />{' '}
-          <span>
-            RK<span className='max-sm:hidden'> KiPApp</span>
-          </span>
+          <FileUp />
+          {compact ? (
+            <span>
+              RK<span className='max-sm:hidden'> KiPApp</span>
+            </span>
+          ) : (
+            'Impor RK'
+          )}
         </Button>
       </DialogTrigger>
       {user && open && (

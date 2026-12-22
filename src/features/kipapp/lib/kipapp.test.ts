@@ -6,6 +6,9 @@ import { previewKip } from './export.ts'
 import { parsePresensi, presensiActivity } from './presensi.ts'
 import {
   assignmentRows,
+  filterPlans,
+  periodLabel,
+  planChanges,
   eligiblePlans,
   parsePlans,
   comparePlans,
@@ -99,6 +102,29 @@ test('Presensi menolak seluruh berkas jika periode, tanggal, jam, atau sumber ti
 
 const plans = parsePlans(JSON.stringify(input), 'owner')
 const saved = { ...plans[0], id: 'plan' }
+
+test('pencarian RK berdasarkan nama dan ID tetap memisahkan periode lintas tahun', () => {
+  const previous = { ...saved, id: 'previous', tahun: 2025 }
+  const other = { ...saved, id: 'other', kip_rk_id: '902', nama: 'Publikasi' }
+  const list = [saved, previous, other]
+  assert.deepEqual(filterPlans(list, periodLabel(saved), ' DAERAH '), [saved])
+  assert.deepEqual(filterPlans(list, '', '#009'), [saved, previous])
+  assert.deepEqual(filterPlans(list, periodLabel(previous), 'Publikasi'), [])
+})
+
+test('edit RK menolak perubahan ID dan periode, nama kosong, serta jumlah IKI tidak sah', () => {
+  const valid = { nama: ' Nama RK ', jenis: 'Tambahan', jumlah_iki: 0 }
+  assert.equal(planChanges.parse(valid).nama, 'Nama RK')
+  for (const patch of [
+    { nama: '  ' },
+    { kip_rk_id: '111' },
+    { periode: 'lain' },
+    { jumlah_iki: -1 },
+    { jumlah_iki: 1.5 },
+  ]) {
+    assert.equal(planChanges.safeParse({ ...valid, ...patch }).success, false)
+  }
+})
 const activity: Activity = {
   id: 12,
   user_id: 'owner',

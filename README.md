@@ -23,7 +23,7 @@ Supabase.
 Jalankan [migrasi RK](./docs/migrations/2026-12-22-kip-rencana-kinerja.sql)
 satu kali di Supabase SQL Editor sebelum memakai fitur ini.
 
-1. Di **Aktivitas → RK KiPApp**, pilih CSV atau JSON dari **Ekspor RK** di ekstensi.
+1. Di **RK KiPApp → Impor RK** atau **Aktivitas → RK KiPApp**, pilih CSV atau JSON dari **Ekspor RK** di ekstensi.
    Pastikan pegawai dan periode benar. Tinjau perubahan lalu simpan. Mengimpor
    ulang memperbarui RK yang sama tanpa menghapus RK lain.
 2. Saat membuat atau mengubah aktivitas, pilih RK yang mencakup semua tanggal
@@ -39,6 +39,13 @@ satu kali di Supabase SQL Editor sebelum memakai fitur ini.
    untuk kolom ID agar digit awal tidak hilang.
    File berisi data pekerjaan dan tautan bukti. Simpan secara aman. Tidak ada
    data yang dikirim atau diajukan ke KiPApp.
+
+Di menu **RK KiPApp**, cari nama atau ID, pilih periode, dan klik jumlah aktivitas
+untuk melihat pekerjaan terkait. **Edit** hanya mengubah data di RapiBuol. Nama
+harus cocok dengan KiPApp untuk pengisian otomatis. Impor ulang dapat mengganti
+koreksi lokal. ID dan periode mengikuti berkas sumber. Untuk menghapus RK yang
+belum dipakai, jalankan [migrasi izin hapus RK](./docs/migrations/2026-12-22-kip-delete-plan.sql)
+sekali. Pindahkan aktivitas terkait ke RK lain sebelum menghapus RK lama.
 
 ## Impor Presensi BPS
 

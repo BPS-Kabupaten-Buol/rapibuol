@@ -2,22 +2,33 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/auth-provider'
 import type { Activity } from '@/features/activities/data/schema'
-import { type Plan, type SavedPlan, assignmentRows } from '../lib/rencana'
+import {
+  type Plan,
+  type SavedPlan,
+  type ManagedPlan,
+  assignmentRows,
+  planChanges,
+} from '../lib/rencana'
 
-export function usePlans(enabled: boolean) {
+export function usePlans(enabled: boolean, withUsage = false) {
   const { user } = useAuth()
   const userId = user?.id
   return useQuery({
-    queryKey: ['kip-rk', userId],
+    queryKey: ['kip-rk', userId, withUsage],
     enabled: enabled && !!userId,
     retry: false,
+    refetchOnMount: withUsage ? 'always' : true,
     queryFn: async () => {
       if (!userId) throw new Error('Silakan masuk kembali.')
-      const plans: SavedPlan[] = []
+      const plans: ManagedPlan[] = []
       while (true) {
-        const { data, error, count } = await supabase
-          .from('kip_rencana_kinerja')
-          .select('*', { count: 'exact' })
+        const table = supabase.from('kip_rencana_kinerja')
+        const query = withUsage
+          ? table.select('*, activities!activities_kip_owner_fk(count)', {
+              count: 'exact',
+            })
+          : table.select('*', { count: 'exact' })
+        const { data, error, count } = await query
           .eq('user_id', userId)
           .order('mulai', { ascending: false })
           .order('id')
@@ -28,6 +39,55 @@ export function usePlans(enabled: boolean) {
       }
     },
   })
+}
+
+export async function planActivities(userId: string, planId: string) {
+  const rows: Pick<Activity, 'id' | 'date' | 'description'>[] = []
+  while (true) {
+    const { data, count, error } = await supabase
+      .from('activities')
+      .select('id,date,description', { count: 'exact' })
+      .eq('user_id', userId)
+      .eq('kip_rk_id', planId)
+      .order('date', { ascending: false })
+      .order('id')
+      .range(rows.length, rows.length + 499)
+    if (error) throw error
+    rows.push(...data)
+    if (!data.length || rows.length >= (count ?? 0)) return rows
+  }
+}
+
+export async function changePlan(
+  plan: ManagedPlan,
+  changes: Pick<Plan, 'nama' | 'jenis' | 'jumlah_iki'> | null
+) {
+  const table = supabase.from('kip_rencana_kinerja')
+  const query = changes
+    ? table.update({
+        ...planChanges.parse(changes),
+        synced_at: new Date().toISOString(),
+      })
+    : table.delete()
+  const { data, error } = await query
+    .eq('user_id', plan.user_id)
+    .eq('id', plan.id)
+    .eq('synced_at', plan.synced_at)
+    .select('id')
+    .maybeSingle()
+  if (error?.code === '23503')
+    throw new Error(
+      'RK masih dipakai. Pindahkan aktivitas ke RK lain sebelum menghapusnya.'
+    )
+  if (!changes && error?.code === '42501')
+    throw new Error(
+      'Tidak dapat menghapus RK. Periksa izin dan migrasi 2026-12-22-kip-delete-plan.sql.'
+    )
+  if (error) throw error
+  if (!data)
+    throw new Error(
+      'RK sudah berubah atau dihapus. Tutup dialog dan periksa daftar terbaru.'
+    )
 }
 
 export async function assignPlan(activities: Activity[], plan: SavedPlan) {

@@ -7,15 +7,13 @@ import {
   Palette,
   Settings,
   SquareKanban,
+  Target,
   Wrench,
   Users,
   Users2,
 } from 'lucide-react'
+import { TEAM_MANAGEMENT_ROLES, USER_MANAGEMENT_ROLES } from '@/lib/roles'
 import { type SidebarData } from '../types'
-import {
-  TEAM_MANAGEMENT_ROLES,
-  USER_MANAGEMENT_ROLES,
-} from '@/lib/roles'
 
 export const sidebarData: SidebarData = {
   navGroups: [
@@ -31,6 +29,11 @@ export const sidebarData: SidebarData = {
           title: 'Aktivitas',
           url: '/activities',
           icon: ListTodo,
+        },
+        {
+          title: 'RK KiPApp',
+          url: '/rk-kipapp',
+          icon: Target,
         },
         {
           title: 'Kalender',
