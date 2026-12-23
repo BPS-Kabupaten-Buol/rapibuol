@@ -13,6 +13,7 @@ test('help topics follow role permissions and team leadership independently', ()
   const common = topicsFor([])
   for (const id of [
     'masuk',
+    'passkey',
     'ekstensi-kipapp',
     'dashboard-saya',
     'catat-aktivitas',
@@ -59,6 +60,12 @@ test('help search matches words from steps and only uses visible guides', () => 
   assert.ok(
     !common.some((guide) => matchesGuide(guide, 'Manage Roles & Teams'))
   )
+  for (const query of ['sidik jari android', 'Face ID iPhone', 'ganti HP']) {
+    assert.equal(
+      common.find((guide) => matchesGuide(guide, query))?.to,
+      '/settings/account'
+    )
+  }
   assert.deepEqual(
     common
       .filter((guide) => matchesGuide(guide, 'drag and drop'))

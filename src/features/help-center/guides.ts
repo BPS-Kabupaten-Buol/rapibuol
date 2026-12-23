@@ -35,10 +35,10 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Masuk ke akun RapiBuol yang sudah ada dengan kata sandi, OTP email BPS, atau passkey. Tidak perlu ekstensi KiPApp.',
         steps: [
           'Pilih Kata sandi, isi email dan kata sandi akun RapiBuol, lalu pilih Masuk. Gunakan Ingat saya hanya di perangkat pribadi. Sesi tersimpan hingga 30 hari jika dicentang, atau hingga satu hari atau tab ditutup jika tidak.',
-          'Untuk masuk tanpa kata sandi, pilih OTP email BPS. Gunakan alamat @bps.go.id yang terdaftar lalu pilih Kirim kode OTP. Buka Zimbra dan masukkan 6 digit terbaru di tab atau PWA tempat Anda meminta kode. Jangan bagikan kode.',
+          'Untuk masuk tanpa kata sandi, pilih OTP email BPS. Gunakan alamat @bps.go.id yang terdaftar lalu pilih Kirim kode OTP. Buka Zimbra dan masukkan 6 digit terbaru di tab atau PWA tempat Anda meminta kode. Kode berlaku 10 menit. Jangan bagikan kode.',
           'Pilih Verifikasi dan masuk. Jika email belum diterima, periksa spam, pastikan alamat benar, lalu pilih Kirim ulang setelah satu menit.',
-          'Jika sudah mendaftarkan passkey di Settings → Account, buka rapi.bpsbuol.web.id, pilih Masuk dengan passkey, lalu ikuti verifikasi perangkat. Bila berganti perangkat, gunakan kata sandi atau OTP untuk mendaftarkan passkey baru.',
-          'Untuk mengganti kata sandi yang terlupa, pilih Lupa kata sandi?, isi email akun, lalu pilih Continue.',
+          'Jika sudah punya passkey, pilih Masuk dengan passkey di rapi.bpsbuol.web.id. Untuk menyiapkannya, buka panduan “Passkey di HP dan laptop”.',
+          'Jika lupa kata sandi, pilih Lupa kata sandi?, isi email akun, lalu pilih Continue.',
           'Buka tautan dari email, isi New Password dan Confirm Password dengan kata sandi baru yang sama, lalu simpan. Masuk kembali dengan kata sandi baru.',
           'Untuk keluar, buka menu profil, pilih Sign out, lalu konfirmasi.',
         ],
@@ -48,6 +48,27 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           [
             'reset-sandi',
             'Formulir untuk mengisi dan mengonfirmasi kata sandi baru.',
+          ],
+        ],
+      },
+      {
+        id: 'passkey',
+        title: 'Passkey di HP dan laptop',
+        description:
+          'Masuk ke RapiBuol tanpa mengetik kata sandi atau membuka Zimbra. Gunakan perangkat pribadi dengan kunci layar aktif. Tidak perlu ekstensi KiPApp.',
+        to: '/settings/account',
+        steps: [
+          'Buka rapi.bpsbuol.web.id di Chrome pada Android atau Safari pada iPhone. Jika memakai aplikasi terpasang (PWA), pastikan Anda memasangnya dari alamat ini. Di rapibuol.netlify.app, pilih Passkey di situs utama.',
+          'Masuk dengan kata sandi atau OTP email BPS. Buka Settings → Account, lalu pilih Daftarkan passkey di bagian Passkey.',
+          'Ikuti petunjuk perangkat untuk menyimpan passkey. Gunakan sidik jari atau PIN di Android, Face ID, Touch ID atau kode sandi di iPhone, atau Windows Hello di laptop. RapiBuol tidak menerima data biometrik Anda.',
+          'Setelah passkey muncul di daftar, pilih Sign out untuk mencobanya. Di halaman masuk, pilih Masuk dengan passkey dan konfirmasi pada perangkat.',
+          'Ganti HP atau sudah punya passkey di laptop? Jika passkey belum tersedia di perangkat baru, masuk ke akun yang sama dengan kata sandi atau OTP, lalu daftarkan passkey tambahan.',
+          'Jika HP hilang, masuk dari perangkat lain. Di Settings → Account, periksa nama dan tanggal penambahan passkey, tekan ikon tempat sampah di samping kunci yang ingin dicabut, lalu pilih Hapus passkey. Pastikan Anda masih punya cara masuk lain.',
+        ],
+        images: [
+          [
+            'masuk',
+            'Tombol Masuk dengan passkey berada di bawah tombol Masuk.',
           ],
         ],
       },
@@ -351,8 +372,7 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         steps: [
           'Buka Settings → Account. Anda juga bisa masuk lewat menu profil di kanan atas.',
           'Periksa Email dan Nama. Kedua kolom tampil sebagai informasi akun. Jika datanya perlu dikoreksi, hubungi pengelola akun.',
-          'Di rapi.bpsbuol.web.id, pilih Daftarkan passkey dan ikuti petunjuk perangkat pribadi. RapiBuol tidak menerima sidik jari atau data wajah Anda.',
-          'Untuk mencabut akses passkey, tekan ikon hapus di samping namanya, lalu konfirmasi. Pastikan masih ada cara masuk lain. Hapus juga salinan di pengelola kata sandi jika tidak dipakai lagi.',
+          'Bagian Passkey menampilkan kunci yang terdaftar. Untuk menambah atau menghapus kunci, ikuti panduan “Passkey di HP dan laptop”.',
         ],
         images: [['akun', 'Halaman Account menampilkan email dan nama akun.']],
       },
