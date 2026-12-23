@@ -353,7 +353,8 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Pilih DOCX untuk menyunting laporan di Word, Excel untuk mengolah data, atau PDF untuk menyimpan dan mencetak laporan.',
           'Dengan ekstensi v1.12 atau lebih baru, pilih Cocokkan dengan KiPApp. Jika memakai aplikasi terpasang di laptop, gunakan ekstensi dan login SSO pada profil browser yang memasang RapiBuol. Periksa akun dan periode sebelum menandai pasangan yang cocok.',
           'Untuk mengedit kegiatan tertaut, pilih Tinjau perubahan. Periksa nilai lama dan baru, pilih kegiatan, lalu konfirmasi Perbarui. Perubahan di KiPApp memerlukan persetujuan tambahan. Jika terhenti, cocokkan kembali sebelum melanjutkan.',
-          'Pilih KiPApp untuk mengunduh CSV/JSON atau menyimpan aktivitas yang belum tersinkron dan yang gagal sebelum Save. Untuk sebagian kegiatan, gunakan Aktivitas → Pilih → Ekspor aktivitas → KiPApp. Pengiriman untuk penilaian tetap manual.',
+          'Jika kegiatan dihapus di KiPApp, ambil ulang daftar lewat Cocokkan dengan KiPApp. Pastikan akun dan periodenya benar, centang kegiatan yang hilang lalu pilih Izinkan kirim ulang. Jika sudah dibuat ulang dengan isian identik, pilih Tautkan ID baru agar tidak membuat duplikat.',
+          'Pilih Sinkronkan yang siap untuk menyimpan hanya aktivitas lengkap yang belum tersinkron atau gagal sebelum Save. Buka Lihat alasannya untuk memperbaiki yang dilewati. Jika ada beberapa periode SKP, pilih satu per antrean. Pratinjau juga menyediakan CSV/JSON. Pengiriman untuk penilaian tetap manual.',
           'Buka Riwayat untuk melihat waktu dan hasil Save. Coba ulang hanya tersedia untuk kegagalan yang aman. Jika hasil belum pasti, cocokkan dahulu. Kegiatan yang diubah setelah sinkron tidak dikirim ulang.',
         ],
         images: [

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Activity } from '../../activities/data/schema.ts'
 import { activitiesCsv, readActivitiesCsv } from './csv.ts'
-import { previewKip } from './export.ts'
+import { prepareKip, previewKip } from './export.ts'
 import { compareVersions, readCatalog } from './extension.ts'
 import { parsePresensi, presensiActivity } from './presensi.ts'
 import {
@@ -375,9 +375,106 @@ test('Save dan pencocokan riwayat lama menyimpan identitas yang sama tanpa teks 
     (await compare([remote], { ...entry, activity_id: 99 })).action,
     undefined
   )
-  const replacement = await compare([{ ...remote, remote_id: '3' }], entry)
-  assert.equal(replacement.change, 'missing')
-  assert.equal(replacement.action, undefined)
+})
+
+test('ID hilang: izinkan ulang hanya setelah diperiksa, atau tautkan pengganti identik tanpa Add', async () => {
+  const entry = {
+    ...legacy,
+    ...(await compare([remote])).identity,
+    event_id: '90071992547409933',
+  }
+  const missing = await compare([], entry)
+  assert.equal(missing.change, 'missing')
+  assert.equal(missing.action, 'absent')
+  assert.equal(missing.replaces, entry.event_id)
+  assert.equal(missing.identity, undefined)
+  assert.equal(canSend(syncStatus(local, entry)), false)
+  assert.equal(
+    canSend(syncStatus(local, { ...entry, outcome: missing.action })),
+    true
+  )
+  const next = { ...remote, remote_id: '0003' }
+  const replacement = await compare([next], entry)
+  assert.equal(replacement.action, 'matched')
+  assert.equal(replacement.replaces, entry.event_id)
+  assert.equal(replacement.identity?.remote_id, next.remote_id)
+  assert.equal(replacement.edit, undefined)
+  assert.equal((await compare([remote, next], entry)).action, undefined)
+  assert.equal(
+    (await compare([{ ...next, progres: 75 }], entry)).action,
+    undefined
+  )
+  assert.equal(
+    (await compare([next, { ...next, remote_id: '4' }], entry)).action,
+    undefined
+  )
+  assert.equal(
+    (await compare([], entry, local, [local, { ...local, id: 14 }])).action,
+    undefined
+  )
+  assert.equal(
+    (
+      await compare([], {
+        ...entry,
+        outcome: 'editing',
+        created_at: new Date().toISOString(),
+      })
+    ).action,
+    undefined
+  )
+  const other = { ...entry, activity_id: 99, remote_id: next.remote_id }
+  const result = await compareKip(
+    { version: 1, tahun: 2026, periode: input.periode, kegiatan: [next] },
+    [local],
+    [local],
+    [saved],
+    'owner',
+    new Map([
+      [local.id, entry],
+      [99, other],
+    ])
+  )
+  assert.equal(result.rows[0].action, undefined)
+})
+
+test('Laporan melewati isian tidak lengkap tanpa menggeser pasangan Save atau mencampur periode SKP', () => {
+  const second = {
+    ...saved,
+    id: 'annual',
+    periode: '1 Januari - 31 Desember (Tahunan)',
+  }
+  const zero = { ...local, id: 13, kip_progres: 0 }
+  const annual = { ...local, id: 14, kip_rk_id: second.id }
+  const last = { ...local, id: 15, description: 'Validasi data kecamatan' }
+  const invalid = [
+    { ...local, kip_capaian: '' },
+    { ...local, id: 16, kip_rk_id: null },
+    { ...local, id: 17, start_time: '09:07:00' },
+    { ...local, id: 18, link_bukti_dukung: 'invalid' },
+    { ...local, id: 19, end_date: '2026-10-01' },
+    { ...local, id: 20, description: 'a          b' },
+    { ...local, id: 21, user_id: 'other' },
+  ]
+  const queue = prepareKip(
+    [...invalid, zero, annual, { ...zero, id: 22 }, last],
+    [saved, second],
+    'owner'
+  )
+  assert.equal(queue.errors.length, invalid.length + 1)
+  assert.match(queue.errors.join(' '), /interval 15 menit/)
+  assert.match(queue.errors.join(' '), /kegiatan serupa/)
+  const [one, two] = queue.groups.values()
+  assert.deepEqual(one.rows, [zero, last])
+  assert.deepEqual(
+    one.data.activities.map((a) => [a.activity_id, a.progres]),
+    [
+      ['13', 0],
+      ['15', 50],
+    ]
+  )
+  assert.deepEqual(two.rows, [annual])
+  assert.equal(two.data.periode, second.periode)
+  assert.equal(prepareKip(invalid, [saved], 'owner').groups.size, 0)
 })
 
 test('ID yang sama mendeteksi perubahan lokal, perubahan KiPApp, konflik dan data yang kembali sama', async () => {

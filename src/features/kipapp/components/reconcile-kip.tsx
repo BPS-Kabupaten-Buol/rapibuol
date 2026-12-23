@@ -59,14 +59,25 @@ export function ReconcileKip({
     onSettled: () => cache.invalidateQueries({ queryKey: syncKey(userId) }),
   })
   const data = preview.data
-  const matches = data?.rows.filter((r) => r.action === 'matched') ?? []
+  const matches =
+    data?.rows.filter((r) => r.action === 'matched' && !r.replaces) ?? []
   const updates: SyncWrite[] =
     data?.rows.flatMap((r) =>
       r.action && selected.has(r.activity.id)
-        ? [{ activity: r.activity, outcome: r.action, identity: r.identity }]
+        ? [
+            {
+              activity: r.activity,
+              outcome: r.action,
+              identity: r.identity,
+              replaces: r.replaces,
+            },
+          ]
         : []
     ) ?? []
   const retry = updates.filter((r) => r.outcome === 'absent').length
+  const relink = updates.filter(
+    (r) => r.outcome === 'matched' && r.replaces
+  ).length
   const busy =
     save.isPending || preview.isPending || plans.isFetching || sync.isLoading
   const unavailable = sync.isError || plans.isError
@@ -187,15 +198,14 @@ export function ReconcileKip({
                         checked={matches.every((r) =>
                           selected.has(r.activity.id)
                         )}
-                        onChange={(event) =>
-                          setSelected(
-                            new Set(
-                              event.target.checked
-                                ? matches.map((r) => r.activity.id)
-                                : []
-                            )
-                          )
-                        }
+                        onChange={(event) => {
+                          const next = new Set(selected)
+                          for (const { activity } of matches) {
+                            if (event.target.checked) next.add(activity.id)
+                            else next.delete(activity.id)
+                          }
+                          setSelected(next)
+                        }}
                       />
                       Pilih semua yang cocok ({matches.length})
                     </label>
@@ -250,9 +260,9 @@ export function ReconcileKip({
                               )}
                               {action === 'absent' && (
                                 <span>
-                                  Centang hanya jika Anda telah memeriksa bahwa
-                                  Save sebelumnya tidak berhasil. Aktivitas akan
-                                  bisa dikirim lagi.
+                                  Izinkan kirim ulang hanya jika kegiatan sudah
+                                  dihapus atau belum tersimpan. Setelah itu
+                                  pilih Sinkronkan di Laporan.
                                 </span>
                               )}
                             </span>
@@ -274,9 +284,13 @@ export function ReconcileKip({
             disabled={busy || unavailable || !updates.length}
             onClick={() => save.mutate(updates)}
           >
-            {retry
-              ? `Tandai ${updates.length - retry} cocok, izinkan ${retry} ulang`
-              : `Tandai ${updates.length} tersinkron`}
+            {retry === updates.length && retry > 0
+              ? `Izinkan kirim ulang (${retry})`
+              : relink === updates.length && relink > 0
+                ? `Tautkan ID baru (${relink})`
+                : retry || relink
+                  ? `Perbarui ${updates.length} status`
+                  : `Tandai ${updates.length} tersinkron`}
           </Button>
         </DialogFooter>
       </DialogContent>

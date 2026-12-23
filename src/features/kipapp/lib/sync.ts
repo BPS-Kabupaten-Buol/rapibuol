@@ -41,6 +41,7 @@ export type SyncEntry = {
   remote_id?: string | null
   remote_hash?: string | null
   baseline_revision?: string | null
+  event_id?: string
 }
 export function syncStatus(activity: Activity, entry?: SyncEntry): SyncStatus {
   if (!entry || entry.outcome === 'paused' || entry.outcome === 'absent')
@@ -208,6 +209,7 @@ export type Comparison = {
   edit?: KipEdit
   reason: string
   action?: 'matched' | 'absent'
+  replaces?: string
 }
 
 export async function compareKip(
@@ -282,18 +284,37 @@ export async function compareKip(
       continue
     }
     const key = activityKey(plan.kip_rk_id, a.date, a.end_date, a.description)
-    // ID yang pernah tersimpan tidak boleh diganti lewat pencocokan teks.
-    const r = linked ? byRemoteId.get(linked) : remote.get(key)
+    const original = linked ? byRemoteId.get(linked) : undefined
+    const missing = !!linked && !original
+    const r = original ?? remote.get(key)
     const row: Comparison = { activity: a, rk: plan.kip_rk_id, reason: '' }
     rows.push(row)
-    if (!linked && (counts.get(key) !== 1 || r === null)) {
+    if (missing) row.change = 'missing'
+    if (
+      (entry?.outcome === 'editing' || entry?.outcome === 'starting') &&
+      Date.now() - Date.parse(entry.created_at) < 120000
+    ) {
+      row.reason =
+        'Penyimpanan masih berlangsung. Cocokkan kembali setelah dua menit.'
+      continue
+    }
+    if (!original && (counts.get(key) !== 1 || r === null)) {
       row.reason = 'Kecocokan tidak unik'
       continue
     }
     if (!r) {
-      if (linked) {
-        row.change = 'missing'
-        row.reason = `ID ${linked} tidak ditemukan di periode KiPApp ini. Periksa akun dan periode.`
+      if (
+        missing ||
+        entry?.outcome === 'saved' ||
+        entry?.outcome === 'matched'
+      ) {
+        row.reason = linked
+          ? `ID ${linked} tidak ditemukan. Periksa akun dan periode sebelum mengizinkan kirim ulang.`
+          : 'Kegiatan lama tidak ditemukan. Periksa akun dan periode.'
+        if (entry?.event_id) {
+          row.replaces = entry.event_id
+          row.action = 'absent'
+        }
       } else {
         row.reason = 'Tidak ditemukan di KiPApp'
         if (
@@ -304,7 +325,7 @@ export async function compareKip(
       }
       continue
     }
-    if (!linked && claimed.has(r.remote_id)) {
+    if (!original && claimed.has(r.remote_id)) {
       row.reason = 'ID KiPApp sudah terkait dengan aktivitas lain.'
       continue
     }
@@ -326,6 +347,19 @@ export async function compareKip(
     )
     const complete =
       r.skp && r.capaian.trim() && r.dataDukung.trim() && r.progres !== null
+    // ID pengganti harus dikonfirmasi satu per satu, bukan sasaran Edit.
+    if (missing) {
+      row.reason = `ID ${linked} tidak ditemukan. `
+      if (!complete || diff.length || !entry.event_id) {
+        row.reason += `Ada kegiatan serupa. Periksa di KiPApp sebelum melanjutkan.${diff.length ? ` Berbeda: ${diff.join(', ')}.` : ''}`
+      } else {
+        row.reason += `Semua isian cocok dengan ID ${r.remote_id}. Centang untuk menautkan ID baru tanpa mengirim ulang.`
+        row.action = 'matched'
+        row.replaces = entry.event_id
+        row.identity = await identity(r)
+      }
+      continue
+    }
     const localChanged =
       (entry?.baseline_revision ?? entry?.revision) !== a.kip_revision
     const current = linked ? await identity(r) : undefined
@@ -341,13 +375,6 @@ export async function compareKip(
       !diff.includes('kegiatan')
     )
       diff.push('kegiatan')
-    if (
-      entry?.outcome === 'editing' &&
-      Date.now() - Date.parse(entry.created_at) < 120000
-    ) {
-      row.reason = 'Edit masih berlangsung. Cocokkan kembali setelah dua menit.'
-      continue
-    }
     if (
       linked &&
       ((!localChanged && !interrupted && !remoteChanged) ||
@@ -381,12 +408,6 @@ export async function compareKip(
           const result = previewKip([a], [plan], user)
           const after = result.data?.activities[0]
           if (!after) row.reason += ` ${result.errors.join(' ')}`
-          else if (
-            [after.jamMulai, after.jamSelesai].some(
-              (t) => t && Number(t.slice(3)) % 15
-            )
-          )
-            row.reason += ' Gunakan interval 15 menit.'
           else
             row.edit = {
               activity: a,

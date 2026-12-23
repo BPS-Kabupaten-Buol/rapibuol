@@ -24,7 +24,7 @@ Buka **Settings → Ekstensi KiPApp** untuk melihat versi, riwayat perubahan, un
 
 Jalankan [migrasi RK](./docs/migrations/2026-12-22-kip-rencana-kinerja.sql)
 satu kali di Supabase SQL Editor sebelum memakai fitur ini.
-Untuk riwayat dan pencocokan, jalankan [migrasi sinkronisasi](./docs/migrations/2026-12-23-kip-sync.sql) setelah migrasi RK, lalu [migrasi ID kegiatan](./docs/migrations/2026-12-23-kip-identity.sql) dan [migrasi Edit](./docs/migrations/2026-12-23-kip-edit.sql). Gunakan ekstensi v1.11.0 atau lebih baru.
+Untuk riwayat dan pencocokan, jalankan [migrasi sinkronisasi](./docs/migrations/2026-12-23-kip-sync.sql) setelah migrasi RK, lalu [migrasi ID kegiatan](./docs/migrations/2026-12-23-kip-identity.sql), [migrasi Edit](./docs/migrations/2026-12-23-kip-edit.sql), dan [migrasi pemulihan tautan](./docs/migrations/2026-12-23-kip-relink.sql). Gunakan ekstensi v1.11.0 atau lebih baru.
 
 Di **Aktivitas**, pilih status KiPApp untuk menyaring kegiatan. Klik status kegiatan untuk melihat waktu, hasil, dan alasan kegagalan. **Coba ulang** membuka pratinjau baru, bukan langsung menyimpan.
 
@@ -38,7 +38,7 @@ Di **Laporan → Cocokkan dengan KiPApp**, pilih periode SKP dan ambil daftar Pe
 
 Untuk mengubah kegiatan tertaut, pilih **Tinjau perubahan** setelah pencocokan. Bandingkan nilai KiPApp dengan nilai RapiBuol, pilih kegiatan, lalu konfirmasi **Perbarui**. Perubahan manual di KiPApp memerlukan persetujuan tambahan untuk ditimpa. Kegiatan terkunci, sudah dikirim, atau tanpa ID tidak dapat dipilih. Jika antrean berhenti, ambil ulang daftar dan periksa riwayat sebelum mencoba lagi. Kegiatan yang sudah berhasil disimpan tidak dibatalkan.
 
-Jika Save terputus dan tidak ditemukan, periksa akun dan daftar asli sebelum mengizinkan pengulangan. Tunggu dua menit jika proses baru saja terputus.
+Jika kegiatan dihapus di KiPApp, ambil ulang daftar lewat **Cocokkan dengan KiPApp**. Periksa akun dan periode, lalu centang kegiatan yang hilang satu per satu. Pilih **Izinkan kirim ulang** untuk mengembalikannya ke antrean, atau **Tautkan ID baru** jika sudah dibuat ulang dengan isian identik. Keduanya hanya memperbarui status RapiBuol. Tunggu dua menit jika proses baru saja terputus.
 
 1. Di **RK KiPApp → Impor RK** atau **Aktivitas → RK KiPApp**, pilih CSV atau JSON dari **Ekspor RK** di ekstensi.
    Pastikan pegawai dan periode benar. Tinjau perubahan lalu simpan. Mengimpor
@@ -49,7 +49,7 @@ Jika Save terputus dan tidak ditemukan, periksa akun dan daftar asli sebelum men
    Edit sesuai hasil sebenarnya atau pilih **Buat ulang capaian**. Kosongkan
    progres untuk memakai persentase realisasi terhadap target jika valid.
 3. Di **Laporan**, pilih bulan atau triwulan dan tahun, lalu klik **KiPApp**
-   untuk mengekspor seluruh rekap. Untuk sebagian kegiatan, gunakan **Aktivitas → Pilih**,
+   untuk melihat pratinjau. **Sinkronkan yang siap** melewati kegiatan yang belum lengkap dan menampilkan alasannya. Pilih satu periode SKP per antrean. Untuk memilih sendiri, gunakan **Aktivitas → Pilih**,
    centang aktivitas, lalu klik **Ekspor aktivitas → KiPApp** di bilah bawah.
    Semua kegiatan harus berada dalam satu periode SKP. Hanya aktivitas yang belum tersinkron atau gagal sebelum Save yang bisa dikirim. Aktivitas yang berubah setelah sinkron tidak dibuat ulang. Dengan ekstensi v1.10 atau
    lebih baru, pilih **Simpan ke KiPApp**. Periksa akun, periode, dan jumlah kegiatan

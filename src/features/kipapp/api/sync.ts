@@ -30,7 +30,7 @@ async function readEntries(
         : supabase
             .from('kip_sync_latest')
             .select(
-              'activity_id,revision,outcome,created_at,remote_id,remote_hash,baseline_revision',
+              'activity_id,revision,outcome,created_at,remote_id,remote_hash,baseline_revision,event_id',
               { count: 'exact' }
             )
     )
@@ -86,6 +86,7 @@ export type SyncWrite = {
   activity: Activity
   outcome: Outcome
   identity?: Identity
+  replaces?: string
 }
 
 export async function recordSync(
@@ -93,7 +94,7 @@ export async function recordSync(
   attempt: string,
   rows: SyncWrite[]
 ) {
-  const events = rows.map(({ activity, outcome, identity }) => {
+  const events = rows.map(({ activity, outcome, identity, replaces }) => {
     if (
       [
         'saved',
@@ -118,6 +119,7 @@ export async function recordSync(
       outcome,
       remote_id: identity?.remote_id ?? null,
       remote_hash: identity?.remote_hash ?? null,
+      replaces_id: replaces ?? null,
     }
   })
   const { error } = await supabase

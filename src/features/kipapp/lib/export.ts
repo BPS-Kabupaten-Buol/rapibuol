@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Activity } from '../../activities/data/schema.ts'
 import { getActivityAchievement } from '../../activities/lib/activity-achievement.ts'
-import { covers, type SavedPlan } from './rencana.ts'
+import { covers, periodLabel, type SavedPlan } from './rencana.ts'
 
 const time = /^(?:[01]\d|2[0-3]):[0-5]\d(?::00(?:\.0+)?)?$/
 const day = z.iso.date()
@@ -41,7 +41,7 @@ export function activityKey(
     name.trim().replace(/\s+/g, ' ').toLowerCase(),
   ].join('|')
 }
-export function previewKip(
+export function prepareKip(
   activities: Activity[],
   plans: SavedPlan[],
   userId: string
@@ -52,8 +52,8 @@ export function previewKip(
   const seen = new Set<number>()
   const entries = new Set<string>()
   const errors: string[] = []
-  const first = byId.get(activities[0]?.kip_rk_id ?? '')
-  const rows = activities.flatMap((a) => {
+  const groups = new Map<string, { data: KipBatch; rows: Activity[] }>()
+  for (const a of activities) {
     const plan = byId.get(a.kip_rk_id ?? '')
     const issues: string[] = []
     if (!Number.isSafeInteger(a.id) || a.id <= 0 || seen.has(a.id))
@@ -62,11 +62,8 @@ export function previewKip(
     if (a.user_id !== userId || a.parent_id != null)
       issues.push('bukan aktivitas utama akun ini')
     if (!plan) issues.push('pilih RK')
-    else if (
-      first &&
-      (first.tahun !== plan.tahun || first.periode !== plan.periode)
-    )
-      issues.push('pilih satu periode SKP saja')
+    else if (!/^\d{1,32}$/.test(plan.kip_rk_id) || !plan.nama.trim())
+      issues.push('periksa ID dan nama RK')
     if (
       !day.safeParse(a.date).success ||
       (a.end_date !== null && !day.safeParse(a.end_date).success) ||
@@ -84,17 +81,18 @@ export function previewKip(
         start.slice(0, 5) >= end.slice(0, 5))
     )
       issues.push('isi pasangan jam mulai dan selesai secara berurutan')
+    else if (
+      start &&
+      end &&
+      (Number(start.slice(3, 5)) % 15 || Number(end.slice(3, 5)) % 15)
+    )
+      issues.push('gunakan interval 15 menit')
     const kegiatan = a.description.trim()
-    if (plan && !issues.length) {
-      const key = activityKey(plan.kip_rk_id, a.date, a.end_date, kegiatan)
-      if (entries.has(key))
-        issues.push('kegiatan serupa pada RK dan tanggal yang sama')
-      entries.add(key)
-    }
     const capaian = a.kip_capaian?.trim() ?? ''
     const dataDukung = a.link_bukti_dukung?.trim() ?? ''
-    if (kegiatan.length < 10) issues.push('deskripsi minimal 10 karakter')
-    if (capaian.length < 10)
+    if (kegiatan.replace(/\s+/g, ' ').length < 10)
+      issues.push('deskripsi minimal 10 karakter')
+    if (capaian.replace(/\s+/g, ' ').length < 10)
       issues.push('capaian SKP wajib, minimal 10 karakter')
     if (!dataDukung) issues.push('Data Dukung wajib diisi')
     else if (
@@ -114,34 +112,59 @@ export function previewKip(
         (a.realization ?? 0) > a.volume)
     )
       issues.push('isi progres KiPApp 0–100%')
+    const label = plan ? periodLabel(plan) : ''
+    if (plan && !issues.length) {
+      const key =
+        label + '|' + activityKey(plan.kip_rk_id, a.date, a.end_date, kegiatan)
+      if (entries.has(key))
+        issues.push('kegiatan serupa pada RK dan tanggal yang sama')
+      entries.add(key)
+    }
     if (!plan || progres === null || issues.length) {
       errors.push(`#${a.id} · ${kegiatan}: ${issues.join('; ')}.`)
-      return []
+      continue
     }
-    return [
-      {
-        activity_id: String(a.id),
-        rk_id: plan.kip_rk_id,
-        rk_name: plan.nama,
-        tanggal: a.date,
-        tanggalSelesai: a.end_date,
-        jamMulai: start?.slice(0, 5) || null,
-        jamSelesai: end?.slice(0, 5) || null,
-        kegiatan,
-        capaian,
-        progres,
-        dataDukung,
-      } satisfies KipActivity,
-    ]
-  })
-  const data =
-    first && !errors.length
-      ? ({
+    let group = groups.get(label)
+    if (!group) {
+      group = {
+        data: {
           version: 1,
-          tahun: first.tahun,
-          periode: first.periode,
-          activities: rows,
-        } satisfies KipBatch)
-      : null
+          tahun: plan.tahun,
+          periode: plan.periode,
+          activities: [],
+        },
+        rows: [],
+      }
+      groups.set(label, group)
+    }
+    group.rows.push(a)
+    group.data.activities.push({
+      activity_id: String(a.id),
+      rk_id: plan.kip_rk_id,
+      rk_name: plan.nama,
+      tanggal: a.date,
+      tanggalSelesai: a.end_date,
+      jamMulai: start?.slice(0, 5) || null,
+      jamSelesai: end?.slice(0, 5) || null,
+      kegiatan,
+      capaian,
+      progres,
+      dataDukung,
+    })
+  }
+  return { groups, errors }
+}
+
+// Pilihan eksplisit di Aktivitas dan unduhan seluruh berkas tidak boleh terpotong.
+export function previewKip(
+  activities: Activity[],
+  plans: SavedPlan[],
+  userId: string
+) {
+  const { groups, errors } = prepareKip(activities, plans, userId)
+  if (groups.size > 1) errors.push('Pilih satu periode SKP saja.')
+  const data = errors.length
+    ? null
+    : (groups.values().next().value?.data ?? null)
   return { errors, data }
 }

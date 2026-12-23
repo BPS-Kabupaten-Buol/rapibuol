@@ -14,7 +14,7 @@ import { type Activity } from '@/features/activities/data/schema'
 import { usePlans } from '../api/rencana'
 import { useKipSync } from '../api/sync'
 import { activitiesCsv } from '../lib/csv'
-import { previewKip } from '../lib/export'
+import { prepareKip, previewKip } from '../lib/export'
 import { canSend } from '../lib/sync'
 import { useKipSave } from './use-kip-save'
 
@@ -37,17 +37,26 @@ export function ExportKip({
   const remaining = activities.filter((a) => canSend(sync.statuses.get(a.id)))
   const excluded = activities.length - remaining.length
   const fileOnly = all || sync.isError
-  const rows = fileOnly ? activities : remaining
-  const result =
-    !batch &&
-    user &&
-    plans.data &&
-    !plans.isError &&
-    !plans.isFetching &&
-    !sync.isLoading
-      ? previewKip(rows, plans.data, user.id)
+  const [period, setPeriod] = useState('')
+  const candidates = fileOnly ? activities : remaining
+  const available =
+    !batch && user && !plans.isError && !plans.isFetching && !sync.isLoading
+      ? plans.data
+      : undefined
+  const queue =
+    reportLabel && !fileOnly && available && user
+      ? prepareKip(candidates, available, user.id)
       : null
-  const data = batch ?? result?.data
+  const selected =
+    queue?.groups.size === 1
+      ? queue.groups.values().next().value
+      : queue?.groups.get(period)
+  const result =
+    queue ??
+    (available && user ? previewKip(candidates, available, user.id) : null)
+  const data =
+    batch ?? (result && 'data' in result ? result.data : selected?.data)
+  const rows = selected?.rows ?? candidates
   function download(format: 'csv' | 'json') {
     if (!data) return
     const link = document.createElement('a')
@@ -109,6 +118,35 @@ export function ExportKip({
               </div>
             )
           ))}
+        {queue && queue.groups.size > 1 && (
+          <label className='grid min-w-0 gap-1 text-sm'>
+            Periode SKP yang akan disinkronkan
+            <select
+              className='h-10 w-full min-w-0 rounded-md border bg-background px-2'
+              value={selected ? period : ''}
+              onChange={(e) => setPeriod(e.target.value)}
+            >
+              <option value=''>Pilih periode SKP</option>
+              {[...queue.groups].map(([label, group]) => (
+                <option key={label} value={label}>
+                  {label} ({group.rows.length})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {queue && queue.errors.length > 0 && (
+          <details className='text-sm' open={!queue.groups.size}>
+            <summary className='cursor-pointer font-medium'>
+              {queue.errors.length} aktivitas dilewati · Lihat alasannya
+            </summary>
+            <ul className='mt-2 max-h-40 space-y-1 overflow-auto wrap-anywhere text-muted-foreground'>
+              {queue.errors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          </details>
+        )}
         {!batch && plans.isError ? (
           <p role='alert'>
             RK gagal dimuat. Periksa koneksi dan migrasi KiPApp di Supabase.
@@ -119,6 +157,12 @@ export function ExportKip({
           <p role='status'>
             Tidak ada aktivitas yang aman untuk dikirim ulang. Gunakan Cocokkan
             di Laporan untuk memeriksa KiPApp.
+          </p>
+        ) : !data && queue ? (
+          <p role='status' className='text-sm'>
+            {queue.groups.size
+              ? 'Pilih satu periode untuk melihat aktivitas yang siap.'
+              : 'Belum ada aktivitas yang siap disinkronkan.'}
           </p>
         ) : !data ? (
           <div role='alert' className='space-y-2 text-sm'>
@@ -136,7 +180,8 @@ export function ExportKip({
         ) : (
           <>
             <strong className='text-sm'>
-              Periode SKP: {data.periode} · {data.tahun}
+              Periode SKP: {data.periode} · {data.tahun} ·{' '}
+              {data.activities.length} aktivitas
             </strong>
             <ol className='max-h-[44dvh] min-h-32 divide-y overflow-y-auto rounded-md border text-sm'>
               {data.activities.map((a) => (
