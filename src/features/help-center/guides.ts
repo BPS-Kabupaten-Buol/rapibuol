@@ -298,7 +298,7 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Buka Laporan. Pilih jenis Bulanan atau Triwulanan, pilih bulan atau triwulan, lalu pilih tahun.',
           'Periksa nama pegawai, periode, ringkasan, dan baris pada pratinjau. Perbarui aktivitas sumber jika jadwal, target, realisasi, bukti dukung, atau status perlu dikoreksi.',
           'Pilih DOCX untuk menyunting laporan di Word, Excel untuk mengolah data, atau PDF untuk menyimpan dan mencetak laporan.',
-          'Dengan ekstensi v1.9 atau lebih baru, pilih Cocokkan dengan KiPApp untuk memeriksa kegiatan yang sudah diisi manual. Periksa akun, periode, jam, dan progres sebelum menandai pasangan yang cocok. Langkah ini hanya mengubah status di RapiBuol.',
+          'Dengan ekstensi v1.10 atau lebih baru, pilih Cocokkan dengan KiPApp. Periksa akun dan periode sebelum menandai pasangan yang cocok. ID kegiatan akan ditautkan di RapiBuol. Saat memeriksa lagi, perubahan di satu sisi dan konflik di kedua sisi ditampilkan tanpa menimpa kegiatan.',
           'Pilih KiPApp untuk mengunduh CSV/JSON atau menyimpan aktivitas yang belum tersinkron dan yang gagal sebelum Save. Untuk sebagian kegiatan, gunakan Aktivitas → Pilih → Ekspor aktivitas → KiPApp. Pengiriman untuk penilaian tetap manual.',
           'Buka Riwayat untuk melihat waktu dan hasil Save. Coba ulang hanya tersedia untuk kegagalan yang aman. Jika hasil belum pasti, cocokkan dahulu. Kegiatan yang diubah setelah sinkron tidak dikirim ulang.',
         ],

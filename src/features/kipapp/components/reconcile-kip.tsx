@@ -61,7 +61,7 @@ export function ReconcileKip({
   const updates: SyncWrite[] =
     data?.rows.flatMap((r) =>
       r.action && selected.has(r.activity.id)
-        ? [{ activity: r.activity, outcome: r.action }]
+        ? [{ activity: r.activity, outcome: r.action, identity: r.identity }]
         : []
     ) ?? []
   const retry = updates.filter((r) => r.outcome === 'absent').length
@@ -83,7 +83,8 @@ export function ReconcileKip({
           <DialogTitle>Cocokkan dengan KiPApp</DialogTitle>
           <DialogDescription>
             Bandingkan kegiatan Pelaksanaan dengan {activities.length} aktivitas
-            laporan ini. Hanya status di RapiBuol yang akan diperbarui.
+            laporan ini. Hanya ID kegiatan dan status sinkronisasi di RapiBuol
+            yang akan diperbarui.
           </DialogDescription>
         </DialogHeader>
         <KipConnection
@@ -124,8 +125,35 @@ export function ReconcileKip({
             ) : (
               <>
                 <p className='text-muted-foreground'>
-                  Periksa kegiatan, capaian, dan bukti sebelum menandai. Jam dan
-                  progres tidak dibandingkan. Pilih hanya jika keduanya sesuai.
+                  Periksa ID dan data sebelum menandai. Kegiatan yang berbeda
+                  tidak ditimpa atau dikirim ulang.
+                </p>
+                <p className='flex flex-wrap gap-x-3 font-medium'>
+                  {(['conflict', 'remote', 'local', 'missing'] as const).map(
+                    (kind) => {
+                      const count = data.rows.filter(
+                        (row) => row.change === kind
+                      ).length
+                      return count ? (
+                        <span
+                          key={kind}
+                          className={
+                            kind === 'conflict' ? 'text-destructive' : undefined
+                          }
+                        >
+                          {count}{' '}
+                          {
+                            {
+                              conflict: 'konflik',
+                              remote: 'diubah di KiPApp',
+                              local: 'diubah di RapiBuol',
+                              missing: 'ID tidak ditemukan',
+                            }[kind]
+                          }
+                        </span>
+                      ) : null
+                    }
+                  )}
                 </p>
                 <div className='rounded-md border'>
                   {matches.length > 0 && (
@@ -152,7 +180,7 @@ export function ReconcileKip({
                   )}
                   <ul className='max-h-[34dvh] divide-y overflow-auto'>
                     {data.rows.map(
-                      ({ activity: a, rk, remote, reason, action }) => (
+                      ({ activity: a, rk, remote, reason, action, change }) => (
                         <li key={a.id}>
                           <label className='flex items-start gap-3 p-3'>
                             <input
@@ -173,10 +201,28 @@ export function ReconcileKip({
                                 {a.end_date && ` s.d. ${a.end_date}`}
                               </span>
                               <strong>{a.description}</strong>
-                              <span className='font-medium'>{reason}</span>
+                              <span
+                                className={
+                                  change === 'conflict'
+                                    ? 'font-medium text-destructive'
+                                    : 'font-medium'
+                                }
+                              >
+                                {reason}
+                              </span>
                               {remote && (
                                 <span className='text-xs text-muted-foreground'>
-                                  KiPApp: {remote.capaian || 'Tanpa capaian'} ·{' '}
+                                  ID KiPApp {remote.remote_id} ·{' '}
+                                  {remote.progres == null
+                                    ? 'Tanpa progres'
+                                    : `${remote.progres}%`}
+                                  {remote.jamMulai &&
+                                    ` · ${remote.jamMulai}–${remote.jamSelesai}`}
+                                  {remote.dikirim &&
+                                    ' · Sudah dikirim untuk penilaian'}
+                                  <br />
+                                  KiPApp: {remote.capaian ||
+                                    'Tanpa capaian'} ·{' '}
                                   {remote.dataDukung || 'Tanpa bukti'}
                                 </span>
                               )}

@@ -5,6 +5,7 @@ import { useAuth } from '@/context/auth-provider'
 import type { Activity } from '@/features/activities/data/schema'
 import {
   syncStatus,
+  type Identity,
   type Outcome,
   type SyncEntry,
   type SyncStatus,
@@ -21,7 +22,9 @@ async function readEntries(
   for (;;) {
     const query = supabase
       .from(history ? 'kip_sync_history' : 'kip_sync_latest')
-      .select('activity_id,revision,outcome,created_at', { count: 'exact' })
+      .select('activity_id,revision,outcome,created_at,remote_id,remote_hash', {
+        count: 'exact',
+      })
       .eq('user_id', userId)
       .order(history ? 'id' : 'activity_id', { ascending: false })
     if (activityId !== undefined) query.eq('activity_id', activityId)
@@ -70,14 +73,20 @@ export function useKipSync(activities: Activity[], history = false) {
   }
 }
 
-export type SyncWrite = { activity: Activity; outcome: Outcome }
+export type SyncWrite = {
+  activity: Activity
+  outcome: Outcome
+  identity?: Identity
+}
 
 export async function recordSync(
   userId: string,
   attempt: string,
   rows: SyncWrite[]
 ) {
-  const events = rows.map(({ activity, outcome }) => {
+  const events = rows.map(({ activity, outcome, identity }) => {
+    if ((outcome === 'saved' || outcome === 'matched') !== !!identity)
+      throw new Error('Identitas kegiatan KiPApp tidak sesuai.')
     if (
       activity.user_id !== userId ||
       !activity.kip_revision ||
@@ -89,6 +98,8 @@ export async function recordSync(
       revision: activity.kip_revision,
       attempt,
       outcome,
+      remote_id: identity?.remote_id ?? null,
+      remote_hash: identity?.remote_hash ?? null,
     }
   })
   const { error } = await supabase
@@ -97,8 +108,10 @@ export async function recordSync(
     .abortSignal(AbortSignal.timeout(9000))
   if (error)
     throw new Error(
-      error.code === 'P0001'
-        ? error.message
-        : 'Riwayat tidak dapat disimpan. Periksa koneksi dan status sebelum mengulang.'
+      error.code === '23505'
+        ? 'ID KiPApp atau revisi aktivitas sudah digunakan. Muat ulang dan cocokkan kembali.'
+        : error.code === 'P0001'
+          ? error.message
+          : 'Riwayat tidak dapat disimpan. Periksa koneksi dan status sebelum mengulang.'
     )
 }

@@ -3,11 +3,16 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { Activity } from '@/features/activities/data/schema'
 import { recordSync, syncKey } from '../api/sync'
 import type { KipBatch } from '../lib/export'
-import { outcomes, type Outcome } from '../lib/sync'
+import {
+  outcomes,
+  savedIdentity,
+  type Identity,
+  type Outcome,
+} from '../lib/sync'
 
 const messages = {
   missing:
-    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.9 atau lebih baru, lalu muat ulang halaman.',
+    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.10 atau lebih baru, lalu muat ulang halaman.',
   busy: 'Ekstensi sedang digunakan. Tunggu proses sebelumnya selesai.',
   login: 'Masuk lewat SSO di tab KiPApp, lalu ulangi dari sini.',
   'no-period': 'Periode SKP tidak tersedia di akun KiPApp ini.',
@@ -47,8 +52,10 @@ export function useKipSave(userId: string) {
       if (!keep) setBatch(null)
       if (keep) void cache.invalidateQueries({ queryKey: syncKey(userId) })
     }
-    async function record(outcome: Outcome) {
-      await recordSync(userId, id, [{ activity: rows[count], outcome }])
+    async function record(outcome: Outcome, identity?: Identity) {
+      await recordSync(userId, id, [
+        { activity: rows[count], outcome, identity },
+      ])
       reserved = outcome === 'starting'
     }
     async function receive(value: unknown) {
@@ -87,7 +94,11 @@ export function useKipSave(userId: string) {
           saved === count + 1 &&
           (state === 'done') === (saved === rows.length)
         ) {
-          await record('saved')
+          const identity = await savedIdentity(
+            'remote' in value ? value.remote : null,
+            data.activities[count]
+          )
+          await record('saved', identity)
           count++
           if (state === 'done')
             return finish(
@@ -145,7 +156,7 @@ export function useKipSave(userId: string) {
     setSaving(true)
     setStatus('Menghubungkan ke ekstensi…')
     button.dispatchEvent(
-      new CustomEvent('rapibuol:sync-kipapp', {
+      new CustomEvent('rapibuol:sync-identity', {
         bubbles: true,
         detail: { id, payload: JSON.stringify(data), track: true },
       })

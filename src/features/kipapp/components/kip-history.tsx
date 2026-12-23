@@ -77,6 +77,11 @@ export function KipHistory({
                     #{a.id} · {a.description}
                   </strong>
                   <p>{outcomes[entry.outcome]}</p>
+                  {entry.remote_id && (
+                    <p className='text-xs text-muted-foreground'>
+                      ID kegiatan KiPApp: {entry.remote_id}
+                    </p>
+                  )}
                   {status === 'changed' && (
                     <p>
                       Aktivitas lokal berubah sejak verifikasi. Jangan buat

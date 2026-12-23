@@ -214,7 +214,7 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
             </>
           ) : status ? (
             status === 'missing' && source === 'reconcile' ? (
-              'Aktifkan ekstensi RapiBuol untuk KiPApp v1.9 atau lebih baru, lalu muat ulang halaman.'
+              'Aktifkan ekstensi RapiBuol untuk KiPApp v1.10 atau lebih baru, lalu muat ulang halaman.'
             ) : (
               messages[status]
             )

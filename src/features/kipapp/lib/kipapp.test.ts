@@ -15,7 +15,13 @@ import {
   parsePlans,
   comparePlans,
 } from './rencana.ts'
-import { canSend, compareKip, syncStatus, type SyncEntry } from './sync.ts'
+import {
+  canSend,
+  compareKip,
+  savedIdentity,
+  syncStatus,
+  type SyncEntry,
+} from './sync.ts'
 
 const input = {
   version: 1,
@@ -225,38 +231,64 @@ test('blokir duplikat pada RK dan rentang sama termasuk perbedaan kapital dan sp
   )
 })
 
-test('rekonsiliasi hanya satu lawan satu, tanpa mengubah aktivitas lain atau menebak periode', () => {
-  const local = { ...activity, kip_revision: 'v1' }
-  const remote = {
-    rk_id: '009',
-    tanggal: local.date,
-    tanggalSelesai: local.end_date,
-    kegiatan: ' menyusun   TABEL ',
-    capaian: local.kip_capaian,
-    dataDukung: local.link_bukti_dukung,
-    skp: true,
-  }
-  const compare = (
-    kegiatan: unknown[],
-    all = [local],
-    latest = new Map<number, SyncEntry>()
-  ) =>
-    compareKip(
+const local = { ...activity, kip_revision: 'v1' }
+const remote = {
+  remote_id: '001234567890123456789',
+  rk_id: '009',
+  tanggal: local.date,
+  tanggalSelesai: local.end_date,
+  jamMulai: '09:00',
+  jamSelesai: '10:30',
+  progres: 50,
+  dikirim: false,
+  kegiatan: ' menyusun   TABEL ',
+  capaian: local.kip_capaian,
+  dataDukung: local.link_bukti_dukung,
+  skp: true,
+}
+const legacy: SyncEntry = {
+  activity_id: local.id,
+  revision: 'v1',
+  outcome: 'saved',
+  created_at: '',
+}
+async function compare(
+  kegiatan: unknown[],
+  entry?: SyncEntry,
+  row = local,
+  all = [row]
+) {
+  return (
+    await compareKip(
       { version: 1, tahun: 2026, periode: input.periode, kegiatan },
       all,
-      [local],
+      [row],
       [saved],
       'owner',
-      latest
-    ).rows[0]
-  assert.equal(compare([remote]).action, 'matched')
-  assert.equal(compare([remote, remote]).action, undefined)
+      entry ? new Map([[entry.activity_id, entry]]) : new Map()
+    )
+  ).rows[0]
+}
+
+test('rekonsiliasi hanya satu lawan satu, lintas akun dan periode ditolak', async () => {
+  assert.equal((await compare([remote])).action, 'matched')
+  await assert.rejects(compare([remote, remote]), /ganda/)
   assert.equal(
-    compare([remote], [local, { ...local, id: 33 }]).action,
+    (await compare([remote, { ...remote, remote_id: '2' }])).action,
+    undefined
+  )
+  const other = { ...local, id: 33 }
+  assert.equal(
+    (await compare([remote], undefined, local, [local, other])).action,
     undefined
   )
   assert.equal(
-    compare([remote], [local, { ...local, id: 33, user_id: 'lain' }]).action,
+    (
+      await compare([remote], undefined, local, [
+        local,
+        { ...other, user_id: 'lain' },
+      ])
+    ).action,
     'matched'
   )
   for (const patch of [
@@ -266,39 +298,98 @@ test('rekonsiliasi hanya satu lawan satu, tanpa mengubah aktivitas lain atau men
     { capaian: 'Berbeda' },
     { dataDukung: '' },
     { kegiatan: 'Menyusun tabel laporan' },
+    { progres: 0 },
+    { jamMulai: '08:00' },
   ])
-    assert.equal(compare([{ ...remote, ...patch }]).action, undefined)
-  assert.throws(
-    () => compare([{ ...remote, tanggal: '2026-06-30' }]),
+    assert.equal((await compare([{ ...remote, ...patch }])).action, undefined)
+  await assert.rejects(
+    compare([{ ...remote, tanggal: '2026-06-30' }]),
     /periode/
   )
-  assert.throws(
-    () => compare([{ ...remote, pegawai: 'rahasia' }]),
-    /tidak valid/
+  for (const patch of [
+    { pegawai: 'rahasia' },
+    { remote_id: 123 },
+    { remote_id: '' },
+    { jamSelesai: null },
+    { progres: 101 },
+  ])
+    await assert.rejects(compare([{ ...remote, ...patch }]), /tidak valid/)
+  const entry = { ...legacy, outcome: 'unverified' as const }
+  assert.equal((await compare([])).action, undefined)
+  assert.equal((await compare([], entry)).action, 'absent')
+  assert.equal(
+    (await compare([], { ...entry, revision: 'old' })).action,
+    undefined
   )
-  const entry: SyncEntry = {
-    activity_id: local.id,
-    revision: 'v1',
-    outcome: 'unverified',
-    created_at: '',
+})
+
+test('Save dan pencocokan riwayat lama menyimpan identitas yang sama tanpa teks pribadi', async () => {
+  const sent = previewKip([local], [saved], 'owner').data!.activities[0]
+  const receipt = await savedIdentity(remote, sent)
+  const match = await compare([remote], legacy)
+  assert.equal(match.action, 'matched')
+  assert.deepEqual(match.identity, receipt)
+  assert.equal(receipt.remote_id, remote.remote_id)
+  assert.match(receipt.remote_hash, /^[a-f0-9]{64}$/)
+  assert.deepEqual(Object.keys(receipt).sort(), ['remote_hash', 'remote_id'])
+  for (const patch of [
+    { progres: 51 },
+    { jamSelesai: '10:45' },
+    { dikirim: true },
+    { skp: false },
+    { kegiatan: 'Pekerjaan lain' },
+    { remote_id: null },
+  ])
+    await assert.rejects(
+      savedIdentity({ ...remote, ...patch }, sent),
+      /tidak sesuai/
+    )
+  const entry = { ...legacy, ...receipt }
+  assert.equal((await compare([remote], entry)).action, undefined)
+  assert.equal(
+    (await compare([remote], { ...entry, activity_id: 99 })).action,
+    undefined
+  )
+  const replacement = await compare([{ ...remote, remote_id: '3' }], entry)
+  assert.equal(replacement.change, 'missing')
+  assert.equal(replacement.action, undefined)
+})
+
+test('ID yang sama mendeteksi perubahan lokal, perubahan KiPApp, konflik dan data yang kembali sama', async () => {
+  const entry = { ...legacy, ...(await compare([remote])).identity }
+  const edited = { ...local, kip_revision: 'v2', kip_progres: 75 }
+  assert.equal((await compare([remote], entry)).change, undefined)
+  assert.equal((await compare([remote], entry, edited)).change, 'local')
+  for (const patch of [
+    { rk_id: '77' },
+    { tanggal: '2026-07-03' },
+    { kegiatan: 'Deskripsi lain' },
+    { jamMulai: '08:00' },
+    { capaian: 'Data baru' },
+    { dataDukung: 'https://example.org/lain' },
+    { progres: 0 },
+    { skp: false },
+  ]) {
+    const data = [{ ...remote, ...patch }]
+    const changed = await compare(data, entry)
+    assert.equal(changed.change, 'remote')
+    assert.equal(changed.action, undefined)
+    const conflict = await compare(data, entry, edited)
+    assert.equal(conflict.change, 'conflict')
+    assert.equal(conflict.action, undefined)
   }
-  assert.equal(compare([]).action, undefined)
+  const moved = { ...edited, kip_rk_id: 'different' }
+  assert.equal((await compare([remote], entry, moved)).change, 'local')
   assert.equal(
-    compare([], [local], new Map([[local.id, entry]])).action,
-    'absent'
+    (await compare([{ ...remote, progres: 25 }], entry, moved)).change,
+    'conflict'
   )
+  const equal = await compare([{ ...remote, progres: 75 }], entry, edited)
+  assert.equal(equal.action, 'matched')
+  assert.notEqual(equal.identity?.remote_hash, entry.remote_hash)
   assert.equal(
-    compare([], [local], new Map([[local.id, { ...entry, revision: 'old' }]]))
-      .action,
-    undefined
-  )
-  assert.equal(
-    compare(
-      [remote],
-      [local],
-      new Map([[local.id, { ...entry, outcome: 'saved' }]])
-    ).action,
-    undefined
+    (await compare([{ ...remote, dikirim: true }], entry)).remote?.dikirim,
+    true
   )
 })
 
