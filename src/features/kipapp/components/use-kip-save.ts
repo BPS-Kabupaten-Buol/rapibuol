@@ -164,7 +164,7 @@ export function useKipSave(userId: string) {
           )
         } else return
         setStatus(
-          `${count}/${rows.length} aktivitas terverifikasi. Jeda Save otomatis di tab KiPApp jika perlu.`
+          `${count}/${rows.length} aktivitas terverifikasi. Biarkan dialog ini terbuka sampai selesai.`
         )
       }
       window.clearTimeout(timer)

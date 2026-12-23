@@ -21,7 +21,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { getGuideSections, matchesGuide } from './guides'
 
 const route = getRouteApi('/_authenticated/help-center/')
-const extensionVersion = '1.12.0'
+const extensionVersion = '1.13.0'
 const screenshots = import.meta.glob<string>('./screenshots/*.webp', {
   eager: true,
   import: 'default',

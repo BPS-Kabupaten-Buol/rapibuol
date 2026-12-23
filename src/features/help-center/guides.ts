@@ -85,6 +85,8 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Muat ulang RapiBuol dan KiPApp. Jika memakai aplikasi terpasang (PWA), tutup dan buka kembali aplikasinya. Gunakan browser dan profil yang sama dengan saat memasang PWA.',
           'Buka Aktivitas → Presensi atau RK KiPApp → Impor RK. Klik Cek koneksi KiPApp. Jika diminta, pilih Masuk ke KiPApp, selesaikan login SSO di browser, lalu cek kembali. Tab sementara untuk membaca data akan tertutup sendiri.',
           'Pilih tahun dan periode SKP, lalu klik Ambil dari KiPApp. Periksa akun, periode, dan pratinjau sebelum menyimpan. Untuk kegiatan lama, gunakan Cocokkan dengan KiPApp di Rekap KiPApp terlebih dahulu agar tidak membuat duplikat.',
+          'Mulai v1.13, impor, pencocokan, dan sinkronisasi berjalan di tab latar belakang. Biarkan RapiBuol terbuka untuk memantau progres. Tab KiPApp yang tidak Anda buka sendiri akan tertutup setelah berhasil. Jika perlu login ulang, pilih Masuk ke KiPApp.',
+          'Di halaman Pelaksanaan, ekstensi menutup pesan “Akses notifikasi” dari KiPApp agar formulir bisa terbuka. Jika browser meminta izin notifikasi, Anda tetap memilih sendiri apakah akan mengizinkan atau memblokirnya.',
           'Untuk memperbarui ekstensi, unduh ZIP terbaru dan ekstrak isinya ke folder ekstensi yang sama. Ganti berkas lama, klik ikon Reload (panah melingkar) pada kartu ekstensi, lalu muat ulang kedua aplikasi. Jangan memasang dua salinan.',
           'Jika ekstensi tidak terdeteksi, periksa profil browser, versi, dan izin akses situs RapiBuol serta kipapp.bps.go.id. Jika pemasangan dibatasi pengelola perangkat, hubungi admin. Impor dan ekspor berkas CSV atau JSON di RapiBuol tetap tersedia.',
         ],

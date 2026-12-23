@@ -210,7 +210,7 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
           {status === 'checking' ? (
             <>
               <LoaderCircle className='mr-1 inline size-4 animate-spin' />
-              Membaca KiPApp di tab sementara…
+              Membaca KiPApp di latar belakang…
             </>
           ) : status ? (
             messages[status]

@@ -51,8 +51,9 @@ Jika Save terputus dan tidak ditemukan, periksa akun dan daftar asli sebelum men
    centang aktivitas, lalu klik **Ekspor aktivitas → KiPApp** di bilah bawah.
    Semua kegiatan harus berada dalam satu periode SKP. Hanya aktivitas yang belum tersinkron atau gagal sebelum Save yang bisa dikirim. Aktivitas yang berubah setelah sinkron tidak dibuat ulang. Dengan ekstensi v1.10 atau
    lebih baru, pilih **Simpan ke KiPApp**. Periksa akun, periode, dan jumlah kegiatan
-   sebelum konfirmasi. Biarkan kedua tab terbuka sampai selesai. Tab KiPApp memilih
-   periode dan menjalankan Save otomatis. Jika diminta login SSO, masuk lalu ulangi
+   sebelum konfirmasi. Biarkan kedua tab terbuka sampai selesai. Mulai v1.13.0,
+   KiPApp memilih periode dan menjalankan Save di latar belakang tanpa memindahkan
+   fokus dari RapiBuol. Jika diminta login SSO, masuk lalu ulangi
    dari RapiBuol. Jika antrean berhenti, periksa kegiatan yang sudah tersimpan
    sebelum memilih sisanya. Pengiriman untuk penilaian tetap manual.
 

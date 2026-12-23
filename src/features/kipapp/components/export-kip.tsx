@@ -158,7 +158,7 @@ export function ExportKip({
               <div className='space-y-2 rounded-md border bg-muted/30 p-3 text-sm'>
                 <p role='status' className='text-muted-foreground'>
                   {status ||
-                    'Pastikan akun KiPApp milik Anda. Setelah konfirmasi, tab KiPApp akan terbuka dan menyimpan kegiatan sebagai capaian SKP, tanpa mengirimnya untuk penilaian.'}
+                    'Pastikan akun KiPApp milik Anda. Dengan ekstensi v1.13, kegiatan disimpan di latar belakang sebagai capaian SKP, tanpa dikirim untuk penilaian.'}
                 </p>
                 <Button
                   type='button'
