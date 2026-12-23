@@ -26,6 +26,12 @@ Untuk riwayat dan pencocokan, jalankan [migrasi sinkronisasi](./docs/migrations/
 
 Di **Aktivitas**, pilih status KiPApp untuk menyaring kegiatan. Klik status kegiatan untuk melihat waktu, hasil, dan alasan kegagalan. **Coba ulang** membuka pratinjau baru, bukan langsung menyimpan.
 
+Untuk aplikasi RapiBuol yang terpasang di laptop, aktifkan ekstensi v1.12.0 atau lebih baru dan masuk ke KiPApp pada profil browser yang sama. Ekstensi membuka tab KiPApp di jendela browser biasa, bukan di dalam jendela aplikasi.
+
+Di **Aktivitas**, kartu menampilkan RK. Urutkan menurut tanggal atau nama, atau seret kartu untuk menyimpan urutan manual per akun di perangkat ini. Buka detail untuk melihat properti yang sudah terisi di bawah tombol **Duplikat**.
+
+**Rekap KiPApp** mengelompokkan aktivitas utama yang sudah memiliki RK. Pilih satu periode SKP atau cari RK untuk mengekspor dan menyinkronkan. **Laporan** tetap mencakup aktivitas tanpa RK dan dibuka pada triwulan berjalan.
+
 Di **Laporan → Cocokkan dengan KiPApp**, pilih periode SKP dan ambil daftar Pelaksanaan. Untuk riwayat lama tanpa ID, periksa dan tandai pasangan unik dengan RK, tanggal, jam, kegiatan, progres, capaian dan bukti yang sesuai. RapiBuol menyimpan ID kegiatan dan sidik data, bukan salinan tautan bukti di riwayat. Pencocokan berikutnya menggunakan ID tersebut dan membedakan perubahan di RapiBuol, di KiPApp, atau konflik di kedua sisi. Hasil perbandingan berlaku saat daftar diambil, bukan pemantauan langsung. Tidak ada kegiatan yang ditimpa di KiPApp.
 
 Untuk mengubah kegiatan tertaut, pilih **Tinjau perubahan** setelah pencocokan. Bandingkan nilai KiPApp dengan nilai RapiBuol, pilih kegiatan, lalu konfirmasi **Perbarui**. Perubahan manual di KiPApp memerlukan persetujuan tambahan untuk ditimpa. Kegiatan terkunci, sudah dikirim, atau tanpa ID tidak dapat dipilih. Jika antrean berhenti, ambil ulang daftar dan periksa riwayat sebelum mencoba lagi. Kegiatan yang sudah berhasil disimpan tidak dibatalkan.
@@ -37,9 +43,9 @@ Jika Save terputus dan tidak ditemukan, periksa akun dan daftar asli sebelum men
    ulang memperbarui RK yang sama tanpa menghapus RK lain.
 2. Saat membuat atau mengubah aktivitas, pilih RK yang mencakup semua tanggal
    aktivitas. Untuk ekspor, isi capaian SKP minimal 10 karakter dan URL bukti
-   dukung (HTTP/HTTPS). Progres mengikuti realisasi dibagi target
-   kecuali diisi manual. Jika target kosong, nol, atau hasilnya melebihi 100%,
-   isi progres KiPApp sendiri tanpa mengubah realisasi asli.
+   dukung (HTTP/HTTPS). Periksa saran capaian dan progres awal 100% pada formulir.
+   Edit sesuai hasil sebenarnya atau pilih **Buat ulang capaian**. Kosongkan
+   progres untuk memakai persentase realisasi terhadap target jika valid.
 3. Di **Laporan**, pilih bulan atau triwulan dan tahun, lalu klik **KiPApp**
    untuk mengekspor seluruh rekap. Untuk sebagian kegiatan, gunakan **Aktivitas → Pilih**,
    centang aktivitas, lalu klik **Ekspor aktivitas → KiPApp** di bilah bawah.

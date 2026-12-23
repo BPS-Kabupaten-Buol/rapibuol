@@ -1,3 +1,4 @@
+import { useId, useMemo } from 'react'
 import { type Table } from '@tanstack/react-table'
 import {
   Users,
@@ -10,6 +11,7 @@ import {
   Calendar,
   CalendarPlus,
   Copy,
+  GripVertical,
   MapPin,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -23,9 +25,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { usePlans } from '@/features/kipapp/api/rencana'
 import { type Team } from '@/features/teams/api/teams'
 import { type Unit } from '@/features/units/api/units'
 import { type Activity } from '../data/schema'
+import { useActivityDrag, type ActivityMove } from '../hooks/use-activity-drag'
 import { formatActivitySchedule } from '../lib/activity-time'
 import { getActivityCalendarUrl } from '../lib/google-calendar-link'
 import { useActivities } from './activities-provider'
@@ -38,6 +42,7 @@ interface ActivitiesCardsProps {
   teams: Team[]
   units: Unit[]
   renderSync: (activity: Activity) => React.ReactNode
+  onMove: (move: ActivityMove) => void
 }
 
 function calcDuration(start: string | null, end: string | null): string | null {
@@ -158,9 +163,23 @@ export function ActivitiesCards({
   teams,
   units,
   renderSync,
+  onMove,
 }: ActivitiesCardsProps) {
   const { setDetailActivity, selectionMode } = useActivities()
   const rows = table.getRowModel().rows
+  const { data: plans } = usePlans(rows.some((row) => !!row.original.kip_rk_id))
+  const planNames = useMemo(
+    () => new Map(plans?.map(({ id, nama }) => [id, nama])),
+    [plans]
+  )
+  const reorderHintId = useId()
+  const { listRef, drag, handleProps, focusHandle } = useActivityDrag({
+    idAt: (index) => rows[index]?.original.id,
+    onMove(move) {
+      onMove(move)
+      if (move.restoreFocus) focusHandle(move.id)
+    },
+  })
 
   if (rows.length === 0) {
     return (
@@ -171,9 +190,13 @@ export function ActivitiesCards({
   }
 
   return (
-    <div className='flex flex-col divide-y divide-border/50 overflow-hidden rounded-xl border bg-card shadow-sm'>
+    <ul
+      ref={listRef}
+      className='flex flex-col divide-y divide-border/50 overflow-hidden rounded-xl border bg-card shadow-sm'
+    >
       {rows.map((row, i) => {
         const activity = row.original
+        const planName = activity.kip_rk_id && planNames.get(activity.kip_rk_id)
         const isDone = activity.is_done
         const duration =
           !activity.end_date || activity.end_date <= activity.date
@@ -187,8 +210,9 @@ export function ActivitiesCards({
           : '-'
 
         return (
-          <div
+          <li
             key={row.id}
+            data-activity-id={activity.id}
             onClick={(event) => {
               const target = event.target as HTMLElement
               if (target.closest('a, button, [role="menu"], [role="checkbox"]'))
@@ -202,19 +226,53 @@ export function ActivitiesCards({
             className={cn(
               'group relative flex cursor-pointer items-start gap-4 px-5 py-4 transition-colors hover:bg-muted/30',
               i === 0 && 'rounded-t-xl',
-              i === rows.length - 1 && 'rounded-b-xl'
+              i === rows.length - 1 && 'rounded-b-xl',
+              drag?.id === activity.id && 'bg-muted/60 opacity-60'
             )}
           >
-            {selectionMode ? (
-              <Checkbox
-                checked={row.getIsSelected()}
-                onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label='Pilih aktivitas'
-                className='mt-0.5'
-              />
-            ) : (
-              <ActivityDoneToggle activity={activity} className='mt-0.5' />
-            )}
+            {drag?.target &&
+              (drag.target.beforeId === activity.id ||
+                (drag.target.beforeId === null && i === rows.length - 1)) && (
+                <span
+                  aria-hidden='true'
+                  className={cn(
+                    'pointer-events-none absolute inset-x-1 h-0.5 rounded-full bg-primary',
+                    drag.target.beforeId === null ? 'bottom-0' : 'top-0'
+                  )}
+                />
+              )}
+            <div className='flex flex-col items-center gap-1'>
+              {selectionMode ? (
+                <Checkbox
+                  checked={row.getIsSelected()}
+                  onCheckedChange={(value) => row.toggleSelected(!!value)}
+                  aria-label='Pilih aktivitas'
+                  className='mt-0.5'
+                />
+              ) : (
+                <ActivityDoneToggle activity={activity} className='mt-0.5' />
+              )}
+              {rows.length > 1 && (
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='icon'
+                  className='-mx-2 h-11 w-8 cursor-grab touch-none scroll-mt-20 text-muted-foreground select-none active:cursor-grabbing'
+                  aria-label={`Geser aktivitas: ${activity.description}, posisi ${i + 1} dari ${rows.length}`}
+                  aria-describedby={reorderHintId}
+                  data-reorder-handle
+                  {...handleProps(activity.id, i)}
+                >
+                  <GripVertical aria-hidden='true' />
+                </Button>
+              )}
+              {i === 0 && rows.length > 1 && (
+                <span id={reorderHintId} className='sr-only'>
+                  Seret atau tekan panah atas dan bawah untuk mengatur urutan
+                  manual di halaman ini.
+                </span>
+              )}
+            </div>
 
             <div className='flex min-w-0 flex-1 flex-col gap-2'>
               {/* Time + Duration + Status */}
@@ -243,6 +301,11 @@ export function ActivitiesCards({
               >
                 {activity.description}
               </p>
+              {planName && (
+                <p className='text-sm wrap-anywhere text-muted-foreground'>
+                  <span className='font-medium'>RK:</span> {planName}
+                </p>
+              )}
               <SubtaskSummary activityId={activity.id} />
 
               {activity.notes && (
@@ -297,9 +360,9 @@ export function ActivitiesCards({
               unitName={activity.unit ? unitName : null}
               teamName={activity.assignor ? teamName : null}
             />
-          </div>
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

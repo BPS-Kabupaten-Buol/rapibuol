@@ -12,7 +12,7 @@ const choices = z.object({
 const messages = {
   login: 'Masuk lewat SSO, lalu coba lagi.',
   missing:
-    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.7 atau lebih baru, lalu muat ulang halaman.',
+    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.12 atau lebih baru di profil browser yang memasang aplikasi ini, lalu buka ulang RapiBuol.',
   busy: 'Pengambilan lain sedang berjalan. Coba lagi sebentar.',
   unavailable:
     'Data KiPApp belum dapat dibaca. Periksa koneksi atau gunakan berkas.',
@@ -213,11 +213,7 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
               Membaca KiPApp di tab sementara…
             </>
           ) : status ? (
-            status === 'missing' && source === 'reconcile' ? (
-              'Aktifkan ekstensi RapiBuol untuk KiPApp v1.10 atau lebih baru, lalu muat ulang halaman.'
-            ) : (
-              messages[status]
-            )
+            messages[status]
           ) : list ? (
             'Periksa pratinjau sebelum menyimpan.'
           ) : (

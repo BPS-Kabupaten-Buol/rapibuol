@@ -49,6 +49,7 @@ import {
   type ActivityQuadrant,
 } from '@/features/activities/data/schema'
 import { formatActivitySchedule } from '@/features/activities/lib/activity-time'
+import { usePlans } from '@/features/kipapp/api/rencana'
 import { getUnits } from '@/features/units/api/units'
 import { useUpdateBoardCard } from './hooks/use-update-board-card'
 import { moveBoardCard, parseBoardCardOrder } from './lib/card-order'
@@ -60,6 +61,7 @@ import {
 
 function BoardCard({
   activity,
+  planName,
   unitName,
   isDragging,
   onDragStart,
@@ -71,6 +73,7 @@ function BoardCard({
   onMoveTo,
 }: {
   activity: Activity
+  planName?: string
   unitName?: string
   isDragging: boolean
   onDragStart: (event: DragEvent<HTMLDivElement>) => void
@@ -111,6 +114,14 @@ function BoardCard({
           >
             {activity.description}
           </p>
+          {planName && (
+            <span
+              className='mt-1 line-clamp-2 text-xs wrap-anywhere text-primary'
+              title={planName}
+            >
+              RK: {planName}
+            </span>
+          )}
           <SubtaskSummary activityId={activity.id} />
 
           <div className='mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground'>
@@ -202,6 +213,12 @@ function BoardContent() {
     enabled: !!user?.id,
   })
 
+  const plans = usePlans(activities.some((a) => !!a.kip_rk_id))
+  const planNames = useMemo(
+    () => new Map(plans.data?.map((p) => [p.id, p.nama])),
+    [plans.data]
+  )
+
   const { columns, done } = useMemo(
     () => groupActivitiesIntoQuadrants(activities, cardOrder),
     [activities, cardOrder]
@@ -277,6 +294,9 @@ function BoardContent() {
         key={activity.id}
         activity={activity}
         unitName={units.find((unit) => unit.id === activity.unit)?.name}
+        planName={
+          activity.kip_rk_id ? planNames.get(activity.kip_rk_id) : undefined
+        }
         isDragging={dragging?.id === activity.id}
         disabled={updateCard.isPending}
         onMoveUp={

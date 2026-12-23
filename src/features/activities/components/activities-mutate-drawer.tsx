@@ -49,6 +49,7 @@ import {
 } from '../data/schema'
 import { getActivityAchievement } from '../lib/activity-achievement'
 import { isMissingColumn, missingColumnHint } from '../lib/schema-column-error'
+import { suggestCapaian } from '../lib/suggest-capaian'
 import { ActivityProgress } from './activity-progress'
 import { RealizationInput } from './realization-input'
 
@@ -80,7 +81,8 @@ const formSchema = z.object({
   coordinates: z.string().optional(),
   notes: z.string().optional(),
   kip_rk_id: z.string(),
-  kip_capaian: z.string(),
+  // null mengikuti saran; string kosong berarti pengguna sengaja menghapusnya.
+  kip_capaian: z.string().nullable(),
   kip_progres: z.number().min(0).max(100).nullable(),
 })
 
@@ -306,8 +308,8 @@ export function ActivitiesMutateDrawer({
           coordinates: source.coordinates ?? '',
           notes: source.notes ?? '',
           kip_rk_id: source.kip_rk_id ?? '',
-          kip_capaian: isUpdate ? (source.kip_capaian ?? '') : '',
-          kip_progres: isUpdate ? (source.kip_progres ?? null) : null,
+          kip_capaian: source.kip_capaian?.trim() || null,
+          kip_progres: source.kip_progres ?? 100,
         }
       : {
           description: '',
@@ -324,15 +326,32 @@ export function ActivitiesMutateDrawer({
           coordinates: '',
           notes: '',
           kip_rk_id: '',
-          kip_capaian: '',
-          kip_progres: null,
+          kip_capaian: null,
+          kip_progres: 100,
         },
   })
 
-  const [target, realization, date, endDate, planId] = useWatch({
-    control: form.control,
-    name: ['volume', 'realization', 'date', 'end_date', 'kip_rk_id'],
-  })
+  const [target, realization, date, endDate, planId, description, unitId] =
+    useWatch({
+      control: form.control,
+      name: [
+        'volume',
+        'realization',
+        'date',
+        'end_date',
+        'kip_rk_id',
+        'description',
+        'unit',
+      ],
+    })
+  const suggestion =
+    canLink && planId
+      ? suggestCapaian(
+          description,
+          target,
+          units.find((unit) => unit.id === unitId)?.name
+        )
+      : ''
   const start = date && format(date, 'yyyy-MM-dd')
   const end = endDate ? format(endDate, 'yyyy-MM-dd') : null
   const eligible = start
@@ -373,7 +392,7 @@ export function ActivitiesMutateDrawer({
         ? {
             kip_rk_id: data.kip_rk_id || null,
             kip_capaian: data.kip_rk_id
-              ? data.kip_capaian.trim() || null
+              ? (data.kip_capaian ?? suggestion).trim() || null
               : null,
             kip_progres: data.kip_rk_id ? data.kip_progres : null,
           }
@@ -694,9 +713,20 @@ export function ActivitiesMutateDrawer({
                           <FormControl>
                             <Textarea
                               {...field}
+                              value={field.value ?? suggestion}
                               placeholder='Uraikan hasil kegiatan, minimal 10 karakter untuk ekspor.'
                             />
                           </FormControl>
+                          <Button
+                            type='button'
+                            variant='link'
+                            size='sm'
+                            className='justify-self-start px-0'
+                            disabled={!suggestion || field.value === null}
+                            onClick={() => field.onChange(null)}
+                          >
+                            Buat ulang capaian
+                          </Button>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -730,9 +760,8 @@ export function ActivitiesMutateDrawer({
                             />
                           </FormControl>
                           <p className='text-xs text-muted-foreground'>
-                            Kosongkan untuk mengikuti realisasi / target. Isi
-                            manual jika target kosong, nol, atau capaian di atas
-                            100%.
+                            Nilai awal 100%. Sesuaikan dengan hasil pekerjaan
+                            atau kosongkan untuk mengikuti realisasi / target.
                           </p>
                           <FormMessage />
                         </FormItem>

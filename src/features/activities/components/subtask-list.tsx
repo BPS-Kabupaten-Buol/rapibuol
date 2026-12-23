@@ -21,7 +21,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { createActivity, moveSubtask, updateActivity } from '../api/activities'
 import { type Activity } from '../data/schema'
-import { useSubtaskDrag } from '../hooks/use-subtask-drag'
+import { useActivityDrag, type ActivityMove } from '../hooks/use-activity-drag'
 import { ActivityDoneToggle } from './activity-done-toggle'
 
 const PREVIEW_SIZE = 5
@@ -120,25 +120,11 @@ export function SubtaskList({
   const beforeHiddenId = expanded ? null : (items[PREVIEW_SIZE]?.id ?? null)
   const reorder = useMutation({
     mutationKey: ['subtask-order', parent.id],
-    mutationFn: ({
-      id,
-      beforeId,
-    }: {
-      id: number
-      beforeId: number | null
-      restoreFocus?: boolean
-    }) => moveSubtask(parent.id, id, beforeId),
+    mutationFn: ({ id, beforeId }: ActivityMove) =>
+      moveSubtask(parent.id, id, beforeId),
     onSettled: async (_result, _error, { id, restoreFocus }) => {
       await queryClient.invalidateQueries({ queryKey: ['subtasks', parent.id] })
-      if (restoreFocus) {
-        requestAnimationFrame(() => {
-          listRef.current
-            ?.querySelector<HTMLButtonElement>(
-              `[data-subtask-id="${id}"] [data-reorder-handle]`
-            )
-            ?.focus()
-        })
-      }
+      if (restoreFocus) focusHandle(id)
     },
     onError: (error) => {
       toast.error(
@@ -152,22 +138,15 @@ export function SubtaskList({
     },
   })
   const sortable = !loading && !failed && visibleItems.length > 1
-  const { listRef, drag, start, move, finish } = useSubtaskDrag({
+  const { listRef, drag, handleProps, focusHandle } = useActivityDrag({
     beforeHiddenId,
+    idAt: (index) => visibleItems[index]?.id,
     onMove: reorderSubtask,
   })
   const canReorder =
     sortable && !save.isPending && !reorder.isPending && editing == null
 
-  function reorderSubtask({
-    id,
-    beforeId,
-    restoreFocus,
-  }: {
-    id: number
-    beforeId: number | null
-    restoreFocus?: boolean
-  }) {
+  function reorderSubtask({ id, beforeId, restoreFocus }: ActivityMove) {
     const index = items.findIndex((item) => item.id === id)
     if (
       !canReorder ||
@@ -343,7 +322,7 @@ export function SubtaskList({
           {visibleItems.map((item, index) => (
             <li
               key={item.id}
-              data-subtask-id={item.id}
+              data-activity-id={item.id}
               ref={index === PREVIEW_SIZE ? firstExtraRowRef : undefined}
               className={cn(
                 'relative flex items-start gap-1 rounded-md',
@@ -364,37 +343,8 @@ export function SubtaskList({
                   className='h-11 w-8 shrink-0 cursor-grab touch-none text-muted-foreground select-none active:cursor-grabbing'
                   aria-label={`Geser subtask: ${item.description}`}
                   aria-describedby={reorderHintId}
-                  aria-keyshortcuts='ArrowUp ArrowDown'
                   data-reorder-handle
-                  title='Seret untuk mengubah urutan'
-                  aria-disabled={!canReorder}
-                  onPointerDown={(event) => {
-                    if (canReorder) start(event, item.id)
-                  }}
-                  onPointerMove={move}
-                  onPointerUp={(event) => finish(event, true)}
-                  onPointerCancel={(event) => finish(event, false)}
-                  onLostPointerCapture={(event) => finish(event, false)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'ArrowUp' && index > 0) {
-                      event.preventDefault()
-                      reorderSubtask({
-                        id: item.id,
-                        beforeId: visibleItems[index - 1].id,
-                        restoreFocus: true,
-                      })
-                    } else if (
-                      event.key === 'ArrowDown' &&
-                      index < visibleItems.length - 1
-                    ) {
-                      event.preventDefault()
-                      reorderSubtask({
-                        id: item.id,
-                        beforeId: visibleItems[index + 2]?.id ?? beforeHiddenId,
-                        restoreFocus: true,
-                      })
-                    }
-                  }}
+                  {...handleProps(item.id, index, canReorder)}
                 >
                   <GripVertical aria-hidden='true' />
                 </Button>

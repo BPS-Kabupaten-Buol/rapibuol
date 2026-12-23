@@ -14,6 +14,7 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import {
+  ArrowUpDown,
   Check,
   Download,
   History,
@@ -22,8 +23,9 @@ import {
   Table as TableIcon,
   X,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
-// import { useIsMobile } from '@/hooks/use-mobile'
+import { useAuth } from '@/context/auth-provider'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -58,6 +60,12 @@ import {
   type DatePeriod,
   type DatePreset,
 } from '../lib/activity-date-range'
+import {
+  compareCards,
+  moveActivityCard,
+  readCardOrder,
+  type CardOrder,
+} from '../lib/card-order'
 import { exportActivities } from '../lib/export-activities'
 import { ActivitiesCards } from './activities-cards'
 import { activitiesColumns } from './activities-columns'
@@ -102,7 +110,17 @@ const MONTH_LABELS = [
   'Desember',
 ]
 
-export function ActivitiesTable({ data, isLoading }: DataTableProps) {
+export function ActivitiesTable(props: DataTableProps) {
+  const { user } = useAuth()
+  const orderKey = user?.id ? `activity-card-order:${user.id}` : null
+  return <ActivityList key={orderKey} orderKey={orderKey} {...props} />
+}
+
+function ActivityList({
+  data,
+  isLoading,
+  orderKey,
+}: DataTableProps & { orderKey: string | null }) {
   const { setDetailActivity, selectionMode, setSelectionMode } = useActivities()
 
   const { data: teams = [] } = useQuery({
@@ -153,15 +171,19 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
   const [period, setPeriod] = useState<DatePeriod | null>(null)
   const [periodYear, setPeriodYear] = useState(() => new Date().getFullYear())
 
-  // const isMobile = useIsMobile()
-
-  // View mode state - default is card for mobile, table for desktop
   const [viewMode, setViewMode] = useState<'table' | 'card'>('card')
+  const [cardOrder, setCardOrder] = useState(() => readCardOrder(orderKey))
 
-  // // Sync viewMode with mobile detection on initial mount
-  // useEffect(() => {
-  //   setViewMode(isMobile ? 'card' : 'table')
-  // }, [isMobile])
+  function saveCardOrder(order: CardOrder) {
+    setCardOrder(order)
+    try {
+      if (orderKey) localStorage.setItem(orderKey, JSON.stringify(order))
+    } catch {
+      toast.error(
+        'Urutan hanya tersimpan sementara karena penyimpanan browser tidak tersedia.'
+      )
+    }
+  }
 
   const handleFilterChange = useCallback((filter: DateFilter) => {
     setDateFilter(filter)
@@ -207,13 +229,24 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
   const filteredData = useMemo(() => {
     const range = period ? getMonthRange(period) : getPresetRange(dateFilter)
 
-    return data.filter(
+    const filtered = data.filter(
       (activity) =>
         isActivityWithinRange(activity, range) &&
         (syncFilter === 'all' ||
           (!syncMessage && sync.statuses.get(activity.id) === syncFilter))
     )
-  }, [data, dateFilter, period, syncFilter, syncMessage, sync.statuses])
+    if (viewMode === 'card') filtered.sort(compareCards(cardOrder))
+    return filtered
+  }, [
+    data,
+    dateFilter,
+    period,
+    syncFilter,
+    syncMessage,
+    sync.statuses,
+    viewMode,
+    cardOrder,
+  ])
 
   // Local UI-only states
   const [rowSelection, setRowSelection] = useState({})
@@ -254,6 +287,7 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
     getRowId: (activity) => String(activity.id),
     // Autosave tidak boleh mereset halaman dan memicu navigasi drawer.
     autoResetPageIndex: false,
+    manualSorting: viewMode === 'card',
     columns: activitiesColumns(teams, units, selectionMode, renderSync),
     state: {
       sorting,
@@ -479,6 +513,34 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
         }
       />
       <div className='flex flex-wrap items-center gap-2'>
+        {viewMode === 'card' && (
+          <Select
+            value={cardOrder.sort}
+            onValueChange={(value) => {
+              const ids =
+                value === 'manual' && !cardOrder.ids.length
+                  ? [...data].sort(compareCards(cardOrder)).map(({ id }) => id)
+                  : cardOrder.ids
+              saveCardOrder({ sort: value as CardOrder['sort'], ids })
+            }}
+          >
+            <SelectTrigger
+              size='sm'
+              aria-label='Urutkan kartu aktivitas'
+              className='max-w-full text-xs'
+            >
+              <ArrowUpDown />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='newest'>Tanggal terbaru</SelectItem>
+              <SelectItem value='oldest'>Tanggal terlama</SelectItem>
+              <SelectItem value='az'>Nama A–Z</SelectItem>
+              <SelectItem value='za'>Nama Z–A</SelectItem>
+              <SelectItem value='manual'>Urutan manual</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
         <Select
           value={syncFilter}
           onValueChange={(value) => {
@@ -683,6 +745,11 @@ export function ActivitiesTable({ data, isLoading }: DataTableProps) {
           teams={teams}
           units={units}
           renderSync={renderSync}
+          onMove={({ id, beforeId }) => {
+            const page = table.getRowModel().rows.map((row) => row.original.id)
+            const ids = moveActivityCard(data, cardOrder, page, id, beforeId)
+            if (ids) saveCardOrder({ sort: 'manual', ids })
+          }}
         />
       )}
       <DataTablePagination table={table} className='mt-auto' />

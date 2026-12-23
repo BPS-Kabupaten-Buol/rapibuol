@@ -26,6 +26,7 @@ import { Route as AuthenticatedBoardIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedCalendarIndexRouteImport } from './routes/_authenticated/calendar/index'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
+import { Route as AuthenticatedRekapKipappIndexRouteImport } from './routes/_authenticated/rekap-kipapp/index'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
 import { Route as AuthenticatedRkKipappIndexRouteImport } from './routes/_authenticated/rk-kipapp/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
@@ -126,6 +127,12 @@ const AuthenticatedHelpCenterIndexRoute =
     path: '/help-center/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedRekapKipappIndexRoute =
+  AuthenticatedRekapKipappIndexRouteImport.update({
+    id: '/rekap-kipapp/',
+    path: '/rekap-kipapp/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedReportsIndexRoute =
   AuthenticatedReportsIndexRouteImport.update({
     id: '/reports/',
@@ -207,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/board/': typeof AuthenticatedBoardIndexRoute
   '/calendar/': typeof AuthenticatedCalendarIndexRoute
   '/help-center/': typeof AuthenticatedHelpCenterIndexRoute
+  '/rekap-kipapp/': typeof AuthenticatedRekapKipappIndexRoute
   '/reports/': typeof AuthenticatedReportsIndexRoute
   '/rk-kipapp/': typeof AuthenticatedRkKipappIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
@@ -234,6 +242,7 @@ export interface FileRoutesByTo {
   '/board': typeof AuthenticatedBoardIndexRoute
   '/calendar': typeof AuthenticatedCalendarIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
+  '/rekap-kipapp': typeof AuthenticatedRekapKipappIndexRoute
   '/reports': typeof AuthenticatedReportsIndexRoute
   '/rk-kipapp': typeof AuthenticatedRkKipappIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
@@ -264,6 +273,7 @@ export interface FileRoutesById {
   '/_authenticated/board/': typeof AuthenticatedBoardIndexRoute
   '/_authenticated/calendar/': typeof AuthenticatedCalendarIndexRoute
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
+  '/_authenticated/rekap-kipapp/': typeof AuthenticatedRekapKipappIndexRoute
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
   '/_authenticated/rk-kipapp/': typeof AuthenticatedRkKipappIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/board/'
     | '/calendar/'
     | '/help-center/'
+    | '/rekap-kipapp/'
     | '/reports/'
     | '/rk-kipapp/'
     | '/settings/'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/board'
     | '/calendar'
     | '/help-center'
+    | '/rekap-kipapp'
     | '/reports'
     | '/rk-kipapp'
     | '/settings'
@@ -350,6 +362,7 @@ export interface FileRouteTypes {
     | '/_authenticated/board/'
     | '/_authenticated/calendar/'
     | '/_authenticated/help-center/'
+    | '/_authenticated/rekap-kipapp/'
     | '/_authenticated/reports/'
     | '/_authenticated/rk-kipapp/'
     | '/_authenticated/settings/'
@@ -491,6 +504,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHelpCenterIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/rekap-kipapp/': {
+      id: '/_authenticated/rekap-kipapp/'
+      path: '/rekap-kipapp'
+      fullPath: '/rekap-kipapp/'
+      preLoaderRoute: typeof AuthenticatedRekapKipappIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reports/': {
       id: '/_authenticated/reports/'
       path: '/reports'
@@ -596,6 +616,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBoardIndexRoute: typeof AuthenticatedBoardIndexRoute
   AuthenticatedCalendarIndexRoute: typeof AuthenticatedCalendarIndexRoute
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
+  AuthenticatedRekapKipappIndexRoute: typeof AuthenticatedRekapKipappIndexRoute
   AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
   AuthenticatedRkKipappIndexRoute: typeof AuthenticatedRkKipappIndexRoute
   AuthenticatedTeamsIndexRoute: typeof AuthenticatedTeamsIndexRoute
@@ -611,6 +632,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBoardIndexRoute: AuthenticatedBoardIndexRoute,
   AuthenticatedCalendarIndexRoute: AuthenticatedCalendarIndexRoute,
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
+  AuthenticatedRekapKipappIndexRoute: AuthenticatedRekapKipappIndexRoute,
   AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
   AuthenticatedRkKipappIndexRoute: AuthenticatedRkKipappIndexRoute,
   AuthenticatedTeamsIndexRoute: AuthenticatedTeamsIndexRoute,

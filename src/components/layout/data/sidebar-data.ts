@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  ClipboardList,
   FileText,
   LayoutDashboard,
   ListTodo,
@@ -34,6 +35,11 @@ export const sidebarData: SidebarData = {
           title: 'RK KiPApp',
           url: '/rk-kipapp',
           icon: Target,
+        },
+        {
+          title: 'Rekap KiPApp',
+          url: '/rekap-kipapp',
+          icon: ClipboardList,
         },
         {
           title: 'Kalender',

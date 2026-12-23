@@ -13,6 +13,7 @@ test('help topics follow role permissions and team leadership independently', ()
   const common = topicsFor([])
   for (const id of [
     'masuk',
+    'ekstensi-kipapp',
     'dashboard-saya',
     'catat-aktivitas',
     'subtask',

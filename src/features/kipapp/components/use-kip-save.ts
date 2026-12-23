@@ -13,7 +13,7 @@ import {
 
 const messages = {
   missing:
-    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.11 atau lebih baru, lalu muat ulang halaman.',
+    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.12 atau lebih baru di profil browser yang memasang aplikasi ini, lalu buka ulang RapiBuol.',
   busy: 'Ekstensi sedang digunakan. Tunggu proses sebelumnya selesai.',
   login: 'Masuk lewat SSO di tab KiPApp, lalu ulangi dari sini.',
   'no-period': 'Periode SKP tidak tersedia di akun KiPApp ini.',

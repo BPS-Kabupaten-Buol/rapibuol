@@ -52,6 +52,29 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         ],
       },
       {
+        id: 'ekstensi-kipapp',
+        title: 'Pasang dan perbarui ekstensi KiPApp',
+        description:
+          'Gunakan RapiBuol untuk KiPApp di laptop untuk mengambil RK dan log Presensi BPS, mencocokkan aktivitas, serta menyimpan atau memperbarui kegiatan. Pasang di profil browser yang Anda pakai untuk RapiBuol dan SSO BPS.',
+        to: '/activities',
+        steps: [
+          'Klik Unduh ekstensi (.zip) di atas. Di Windows, klik kanan berkas ZIP, pilih Extract All (Ekstrak Semua), lalu simpan di folder tetap, misalnya Dokumen/RapiBuol/KiPApp. Jangan hapus atau pindahkan folder setelah pemasangan.',
+          'Di bilah alamat browser, ketik brave://extensions untuk Brave, chrome://extensions untuk Chrome, atau edge://extensions untuk Edge. Aktifkan Developer mode (Mode pengembang).',
+          'Klik Load unpacked (Muat yang belum dipaketkan). Pilih folder hasil ekstrak yang langsung berisi manifest.json, bukan berkas ZIP. Pastikan RapiBuol untuk KiPApp muncul dan aktif.',
+          'Muat ulang RapiBuol dan KiPApp. Jika memakai aplikasi terpasang (PWA), tutup dan buka kembali aplikasinya. Gunakan browser dan profil yang sama dengan saat memasang PWA.',
+          'Buka Aktivitas → Presensi atau RK KiPApp → Impor RK. Klik Cek koneksi KiPApp. Jika diminta, pilih Masuk ke KiPApp, selesaikan login SSO di browser, lalu cek kembali. Tab sementara untuk membaca data akan tertutup sendiri.',
+          'Pilih tahun dan periode SKP, lalu klik Ambil dari KiPApp. Periksa akun, periode, dan pratinjau sebelum menyimpan. Untuk kegiatan lama, gunakan Cocokkan dengan KiPApp di Rekap KiPApp terlebih dahulu agar tidak membuat duplikat.',
+          'Untuk memperbarui ekstensi, unduh ZIP terbaru dan ekstrak isinya ke folder ekstensi yang sama. Ganti berkas lama, klik ikon Reload (panah melingkar) pada kartu ekstensi, lalu muat ulang kedua aplikasi. Jangan memasang dua salinan.',
+          'Jika ekstensi tidak terdeteksi, periksa profil browser, versi, dan izin akses situs RapiBuol serta kipapp.bps.go.id. Jika pemasangan dibatasi pengelola perangkat, hubungi admin. Impor dan ekspor berkas CSV atau JSON di RapiBuol tetap tersedia.',
+        ],
+        images: [
+          [
+            'ekstensi-kipapp',
+            'Halaman ekstensi Brave. Developer mode di kanan atas, Load unpacked di kiri atas, dan Reload di samping sakelar pada kartu RapiBuol untuk KiPApp.',
+          ],
+        ],
+      },
+      {
         id: 'navigasi',
         title: 'Navigasi dan pencarian menu',
         description:
@@ -98,6 +121,8 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Buka Aktivitas dan ketik kata kunci di Cari deskripsi.',
           'Pilih periode cepat atau gunakan bulan dan tahun untuk meninjau riwayat. Aktivitas beberapa hari ikut tampil jika jadwalnya beririsan dengan periode.',
           'Ganti tampilan dengan ikon Kartu atau Tabel. Gunakan View untuk memilih kolom yang tampil di tabel. Klik deskripsi atau kartu untuk membuka detail.',
+          'Di tampilan Kartu, urutkan berdasarkan tanggal atau nama. Seret pegangan kartu untuk menyusun urutan manual. Urutan disimpan per akun di perangkat ini.',
+          'Nama RK tampil di kartu aktivitas yang sudah ditautkan. Buka detail untuk melihat properti yang sudah diisi di bawah tombol Duplikat.',
         ],
         images: [
           [
@@ -119,6 +144,7 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         steps: [
           'Di Aktivitas, pilih Buat atau tombol + di ponsel. Isi Deskripsi dan Tanggal. Untuk kegiatan beberapa hari, isi Tanggal Berakhir. Isi Waktu Mulai dan Waktu Selesai jika ada jam yang perlu dicatat.',
           'Tambahkan Target dan Satuan jika pekerjaan bisa dihitung. Isi Tim Pemberi Tugas, tautan bukti dukung, koordinat, atau catatan sesuai kebutuhan. Masukkan koordinat sebagai pasangan lintang dan bujur.',
+          'Pilih RK untuk mendapatkan saran Capaian SKP. Sesuaikan kalimat dan progres dengan hasil sebenarnya sebelum menyimpan. Gunakan Buat ulang capaian untuk kembali ke saran.',
           'Pilih Simpan. Tunggu tulisan Menyimpan… hilang. Jika simpan gagal, periksa pesan yang muncul lalu coba lagi.',
           'Untuk mengubah pengaturan aktivitas, buka detail dan pilih Edit Detail atau gunakan menu titik tiga. Gunakan Duplikat untuk menyalin isian ke aktivitas baru, lalu periksa jadwal dan simpan sebagai catatan terpisah.',
         ],
@@ -295,10 +321,11 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Susun rekap dari aktivitas pribadi dan unduh untuk dibagikan, disunting, atau dicetak.',
         to: '/reports',
         steps: [
-          'Buka Laporan. Pilih jenis Bulanan atau Triwulanan, pilih bulan atau triwulan, lalu pilih tahun.',
+          'Laporan dibuka pada triwulan berjalan. Pilih periode dan tahun lain atau ubah jenis ke Bulanan.',
+          'Untuk melihat hanya aktivitas dengan RK, buka Rekap KiPApp. Pilih periode SKP atau cari RK sebelum mengekspor dan menyinkronkan.',
           'Periksa nama pegawai, periode, ringkasan, dan baris pada pratinjau. Perbarui aktivitas sumber jika jadwal, target, realisasi, bukti dukung, atau status perlu dikoreksi.',
           'Pilih DOCX untuk menyunting laporan di Word, Excel untuk mengolah data, atau PDF untuk menyimpan dan mencetak laporan.',
-          'Dengan ekstensi v1.11 atau lebih baru, pilih Cocokkan dengan KiPApp. Periksa akun dan periode sebelum menandai pasangan yang cocok. ID kegiatan akan ditautkan di RapiBuol.',
+          'Dengan ekstensi v1.12 atau lebih baru, pilih Cocokkan dengan KiPApp. Jika memakai aplikasi terpasang di laptop, gunakan ekstensi dan login SSO pada profil browser yang memasang RapiBuol. Periksa akun dan periode sebelum menandai pasangan yang cocok.',
           'Untuk mengedit kegiatan tertaut, pilih Tinjau perubahan. Periksa nilai lama dan baru, pilih kegiatan, lalu konfirmasi Perbarui. Perubahan di KiPApp memerlukan persetujuan tambahan. Jika terhenti, cocokkan kembali sebelum melanjutkan.',
           'Pilih KiPApp untuk mengunduh CSV/JSON atau menyimpan aktivitas yang belum tersinkron dan yang gagal sebelum Save. Untuk sebagian kegiatan, gunakan Aktivitas → Pilih → Ekspor aktivitas → KiPApp. Pengiriman untuk penilaian tetap manual.',
           'Buka Riwayat untuk melihat waktu dan hasil Save. Coba ulang hanya tersedia untuk kegagalan yang aman. Jika hasil belum pasti, cocokkan dahulu. Kegiatan yang diubah setelah sinkron tidak dikirim ulang.',

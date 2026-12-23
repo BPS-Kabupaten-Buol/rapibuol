@@ -76,7 +76,7 @@ export function ReportsPage() {
   const userId = user?.id
   const currentYear = new Date().getFullYear()
   const currentMonth = new Date().getMonth() + 1
-  const [kind, setKind] = useState<ReportKind>('monthly')
+  const [kind, setKind] = useState<ReportKind>('quarterly')
   const [month, setMonth] = useState(currentMonth)
   const [quarter, setQuarter] = useState(Math.floor((currentMonth - 1) / 3) + 1)
   const [year, setYear] = useState(currentYear)

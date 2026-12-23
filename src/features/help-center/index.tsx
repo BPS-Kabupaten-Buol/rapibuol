@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { ArrowUpRight, Search as SearchIcon, ZoomIn } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Download,
+  Puzzle,
+  Search as SearchIcon,
+  ZoomIn,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTeamsLed } from '@/hooks/use-teams-led'
 import { useUserRoles } from '@/hooks/use-user-roles'
@@ -15,6 +21,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { getGuideSections, matchesGuide } from './guides'
 
 const route = getRouteApi('/_authenticated/help-center/')
+const extensionVersion = '1.12.0'
 const screenshots = import.meta.glob<string>('./screenshots/*.webp', {
   eager: true,
   import: 'default',
@@ -64,6 +71,37 @@ export function HelpCenter() {
           <p className='mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base'>
             Panduan penggunaan RapiBuol sesuai akses akun Anda.
           </p>
+          <div className='mt-4 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4'>
+            <div className='flex min-w-0 flex-1 basis-52 items-center gap-3'>
+              <Puzzle className='size-5 shrink-0 text-primary' aria-hidden />
+              <div>
+                <p className='text-sm font-semibold'>RapiBuol untuk KiPApp</p>
+                <p className='text-xs text-muted-foreground'>
+                  v{extensionVersion} · Brave, Chrome, Edge di laptop
+                </p>
+              </div>
+            </div>
+            {guide.id !== 'ekstensi-kipapp' && (
+              <Link
+                to='/help-center'
+                search={{ topik: 'ekstensi-kipapp' }}
+                onClick={focusGuide}
+                className={cn(
+                  buttonVariants({ variant: 'outline' }),
+                  'min-h-11 max-sm:w-full'
+                )}
+              >
+                Panduan pemasangan
+              </Link>
+            )}
+            <a
+              href={`/downloads/rapibuol-kipapp-${extensionVersion}.zip`}
+              download
+              className={cn(buttonVariants(), 'min-h-11 max-sm:w-full')}
+            >
+              <Download aria-hidden /> Unduh ekstensi (.zip)
+            </a>
+          </div>
         </div>
 
         <div className='grid min-w-0 gap-6 @3xl/content:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)] @3xl/content:gap-8 @5xl/content:gap-12'>

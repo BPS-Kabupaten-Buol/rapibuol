@@ -21,6 +21,7 @@ type Props = Omit<ComponentProps<'button'>, 'value' | 'onChange'> & {
   value: string
   onChange: (id: string) => void
   optional?: boolean
+  emptyLabel?: string
 }
 
 export function PlanPicker({
@@ -28,6 +29,7 @@ export function PlanPicker({
   value,
   onChange,
   optional,
+  emptyLabel,
   ...trigger
 }: Props) {
   const [open, setOpen] = useState(false)
@@ -68,7 +70,9 @@ export function PlanPicker({
           ) : (
             <span className='flex items-center gap-2 text-muted-foreground'>
               <Search />
-              {value ? 'RK di luar periode' : 'Cari atau pilih RK'}
+              {value
+                ? 'RK di luar periode'
+                : (emptyLabel ?? 'Cari atau pilih RK')}
             </span>
           )}
           <ChevronsUpDown className='text-muted-foreground' />
@@ -133,7 +137,7 @@ export function PlanPicker({
               onClick={() => select('')}
             >
               <X />
-              Tanpa RK
+              {emptyLabel ?? 'Tanpa RK'}
             </Button>
           )}
         </Command>

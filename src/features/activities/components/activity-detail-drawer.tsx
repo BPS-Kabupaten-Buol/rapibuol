@@ -25,6 +25,10 @@ import {
   Package,
   Pencil,
   StickyNote,
+  Target,
+  NotebookText,
+  Percent,
+  LayoutGrid,
   Trash2,
   Users,
 } from 'lucide-react'
@@ -39,10 +43,14 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
+import { BOARD_QUADRANTS } from '@/features/board/lib/group-activities-into-quadrants'
+import { usePlans } from '@/features/kipapp/api/rencana'
+import { periodLabel } from '@/features/kipapp/lib/rencana'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
 import { getSubtasks, updateActivity } from '../api/activities'
 import { type Activity } from '../data/schema'
+import { formatAchievement } from '../lib/activity-achievement'
 import { formatActivitySchedule } from '../lib/activity-time'
 import { getActivityCalendarUrl } from '../lib/google-calendar-link'
 import { createActivityValueSaver } from '../lib/save-activity-value'
@@ -268,6 +276,13 @@ export function ActivityDetailDrawer({
     enabled: open,
   })
 
+  const plans = usePlans(open && !!activity?.kip_rk_id)
+  const plan = activity?.kip_rk_id
+    ? plans.data?.find((p) => p.id === activity.kip_rk_id)
+    : undefined
+  const quadrant =
+    activity?.quadrant &&
+    BOARD_QUADRANTS.find((q) => q.id === activity.quadrant)
   const unitName =
     units.find((unit) => unit.id === activity?.unit)?.name ?? null
   const teamName =
@@ -413,38 +428,6 @@ export function ActivityDetailDrawer({
               </DetailRow>
             )}
 
-            {teamName && (
-              <DetailRow icon={Users} label='Tim'>
-                {teamName}
-              </DetailRow>
-            )}
-
-            {activity.link_bukti_dukung && (
-              <DetailRow icon={ExternalLink} label='Bukti dukung'>
-                <a
-                  href={activity.link_bukti_dukung}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='break-all text-blue-600 hover:underline dark:text-blue-400'
-                >
-                  {activity.link_bukti_dukung}
-                </a>
-              </DetailRow>
-            )}
-
-            {activity.coordinates && (
-              <DetailRow icon={MapPin} label='Koordinat'>
-                <a
-                  href={`https://www.google.com/maps/search/${activity.coordinates}`}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='break-all text-blue-600 hover:underline dark:text-blue-400'
-                >
-                  {activity.coordinates}
-                </a>
-              </DetailRow>
-            )}
-
             <div className='flex flex-wrap gap-2 border-t pt-3'>
               {calendarUrl && (
                 <Button
@@ -475,6 +458,74 @@ export function ActivityDetailDrawer({
                 Duplikat
               </Button>
             </div>
+            {activity.kip_rk_id && (
+              <DetailRow icon={Target} label='Rencana Kinerja'>
+                {plan ? (
+                  <>
+                    <p className='font-medium wrap-anywhere'>{plan.nama}</p>
+                    <p className='mt-1 text-xs text-muted-foreground'>
+                      #{plan.kip_rk_id} · {periodLabel(plan)} · {plan.jenis} ·{' '}
+                      {plan.jumlah_iki} IKI
+                    </p>
+                  </>
+                ) : plans.isLoading ? (
+                  'Memuat RK…'
+                ) : (
+                  'RK tidak tersedia'
+                )}
+              </DetailRow>
+            )}
+            {activity.kip_capaian?.trim() && (
+              <DetailRow icon={NotebookText} label='Capaian SKP'>
+                <p className='wrap-anywhere whitespace-pre-wrap'>
+                  {activity.kip_capaian}
+                </p>
+              </DetailRow>
+            )}
+            {activity.kip_progres != null && (
+              <DetailRow icon={Percent} label='Progres KiPApp'>
+                {formatAchievement(activity.kip_progres)}
+              </DetailRow>
+            )}
+            {quadrant && (
+              <DetailRow icon={LayoutGrid} label='Kuadran Board'>
+                {quadrant.title}
+              </DetailRow>
+            )}
+            {activity.volume == null && unitName && (
+              <DetailRow icon={Package} label='Satuan'>
+                {unitName}
+              </DetailRow>
+            )}
+            {teamName && (
+              <DetailRow icon={Users} label='Tim'>
+                {teamName}
+              </DetailRow>
+            )}
+            {activity.link_bukti_dukung?.trim() && (
+              <DetailRow icon={ExternalLink} label='Bukti dukung'>
+                <a
+                  href={activity.link_bukti_dukung}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='break-all text-blue-600 hover:underline dark:text-blue-400'
+                >
+                  {activity.link_bukti_dukung}
+                </a>
+              </DetailRow>
+            )}
+            {activity.coordinates?.trim() && (
+              <DetailRow icon={MapPin} label='Koordinat'>
+                <a
+                  href={`https://www.google.com/maps/search/${activity.coordinates}`}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='break-all text-blue-600 hover:underline dark:text-blue-400'
+                >
+                  {activity.coordinates}
+                </a>
+              </DetailRow>
+            )}
           </div>
         )}
 
