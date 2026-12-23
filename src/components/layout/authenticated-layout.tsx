@@ -20,7 +20,8 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
 
   useEffect(() => {
     if (!isLoading && !session) {
-      const redirect = window.location.href
+      const redirect =
+        window.location.pathname + window.location.search + window.location.hash
       navigate({ to: '/sign-in', search: { redirect }, replace: true })
     }
   }, [session, isLoading, navigate])

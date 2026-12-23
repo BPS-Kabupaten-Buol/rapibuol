@@ -10,19 +10,21 @@ import { AuthLayout } from '../auth-layout'
 import { UserAuthForm } from './components/user-auth-form'
 
 export function SignIn() {
-  useSearch({ from: '/(auth)/sign-in' })
+  const { redirect, method } = useSearch({ from: '/(auth)/sign-in' })
 
   return (
     <AuthLayout>
       <Card className='gap-4'>
         <CardHeader>
-          <CardTitle className='text-lg tracking-tight'>Sign in</CardTitle>
+          <CardTitle className='text-xl tracking-tight'>
+            Masuk ke akun Anda
+          </CardTitle>
           <CardDescription>
-            Masukkan email dan password Anda <br />
+            Gunakan akun RapiBuol yang sudah terdaftar.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <UserAuthForm />
+          <UserAuthForm redirectTo={redirect} initialMethod={method} />
         </CardContent>
       </Card>
     </AuthLayout>

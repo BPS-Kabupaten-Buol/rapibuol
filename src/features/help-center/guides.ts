@@ -32,18 +32,18 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         id: 'masuk',
         title: 'Masuk dan reset kata sandi',
         description:
-          'Gunakan email dan kata sandi akun RapiBuol untuk masuk. Jika lupa kata sandi, minta tautan reset lewat halaman masuk.',
+          'Masuk ke akun RapiBuol yang sudah ada dengan kata sandi, OTP email BPS, atau passkey. Tidak perlu ekstensi KiPApp.',
         steps: [
-          'Isi Email dan Password, lalu pilih Sign in. Gunakan Remember me hanya di perangkat pribadi. Jika dicentang, sesi dapat tersimpan sampai 30 hari. Jika tidak dicentang, sesi berakhir setelah satu hari atau saat tab ditutup.',
-          'Untuk mengganti kata sandi yang terlupa, pilih Forgot password?, isi email akun, lalu pilih Continue.',
+          'Pilih Kata sandi, isi email dan kata sandi akun RapiBuol, lalu pilih Masuk. Gunakan Ingat saya hanya di perangkat pribadi. Sesi tersimpan hingga 30 hari jika dicentang, atau hingga satu hari atau tab ditutup jika tidak.',
+          'Untuk masuk tanpa kata sandi, pilih OTP email BPS. Gunakan alamat @bps.go.id yang terdaftar lalu pilih Kirim kode OTP. Buka Zimbra dan masukkan 6 digit terbaru di tab atau PWA tempat Anda meminta kode. Jangan bagikan kode.',
+          'Pilih Verifikasi dan masuk. Jika email belum diterima, periksa spam, pastikan alamat benar, lalu pilih Kirim ulang setelah satu menit.',
+          'Jika sudah mendaftarkan passkey di Settings → Account, buka rapi.bpsbuol.web.id, pilih Masuk dengan passkey, lalu ikuti verifikasi perangkat. Bila berganti perangkat, gunakan kata sandi atau OTP untuk mendaftarkan passkey baru.',
+          'Untuk mengganti kata sandi yang terlupa, pilih Lupa kata sandi?, isi email akun, lalu pilih Continue.',
           'Buka tautan dari email, isi New Password dan Confirm Password dengan kata sandi baru yang sama, lalu simpan. Masuk kembali dengan kata sandi baru.',
           'Untuk keluar, buka menu profil, pilih Sign out, lalu konfirmasi.',
         ],
         images: [
-          [
-            'masuk',
-            'Halaman masuk dengan kolom Email, Password, dan opsi Remember me.',
-          ],
+          ['masuk', 'Pilihan masuk ke akun RapiBuol pada perangkat pribadi.'],
           ['lupa-sandi', 'Formulir untuk meminta tautan reset melalui email.'],
           [
             'reset-sandi',
@@ -351,6 +351,8 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         steps: [
           'Buka Settings → Account. Anda juga bisa masuk lewat menu profil di kanan atas.',
           'Periksa Email dan Nama. Kedua kolom tampil sebagai informasi akun. Jika datanya perlu dikoreksi, hubungi pengelola akun.',
+          'Di rapi.bpsbuol.web.id, pilih Daftarkan passkey dan ikuti petunjuk perangkat pribadi. RapiBuol tidak menerima sidik jari atau data wajah Anda.',
+          'Untuk mencabut akses passkey, tekan ikon hapus di samping namanya, lalu konfirmasi. Pastikan masih ada cara masuk lain. Hapus juga salinan di pengelola kata sandi jika tidak dipakai lagi.',
         ],
         images: [['akun', 'Halaman Account menampilkan email dan nama akun.']],
       },

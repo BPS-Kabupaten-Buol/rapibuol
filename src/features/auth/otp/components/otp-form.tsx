@@ -1,100 +1,81 @@
-import { useState } from 'react'
-import { z } from 'zod'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
-import { showSubmittedData } from '@/lib/show-submitted-data'
-import { cn } from '@/lib/utils'
+import { REGEXP_ONLY_DIGITS } from 'input-otp'
 import { Button } from '@/components/ui/button'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
-  InputOTPSeparator,
 } from '@/components/ui/input-otp'
+import { Label } from '@/components/ui/label'
 
-const formSchema = z.object({
-  otp: z
-    .string()
-    .min(6, 'Please enter the 6-digit code.')
-    .max(6, 'Please enter the 6-digit code.'),
-})
+type Props = {
+  email: string
+  code: string
+  setCode: (code: string) => void
+  pending: boolean
+  seconds: number
+  resend: () => void
+  changeEmail: () => void
+}
 
-type OtpFormProps = React.HTMLAttributes<HTMLFormElement>
-
-export function OtpForm({ className, ...props }: OtpFormProps) {
-  const navigate = useNavigate()
-  const [isLoading, setIsLoading] = useState(false)
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: { otp: '' },
-  })
-
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const otp = form.watch('otp')
-
-  function onSubmit(data: z.infer<typeof formSchema>) {
-    setIsLoading(true)
-    showSubmittedData(data)
-
-    setTimeout(() => {
-      setIsLoading(false)
-      navigate({ to: '/' })
-    }, 1000)
-  }
-
+export function OtpForm({
+  email,
+  code,
+  setCode,
+  pending,
+  seconds,
+  resend,
+  changeEmail,
+}: Props) {
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-2', className)}
-        {...props}
+    <div className='grid min-w-0 gap-3'>
+      <p role='status' className='text-sm text-muted-foreground'>
+        Jika akun terdaftar, kode dikirim ke{' '}
+        <strong className='break-all text-foreground'>{email}</strong>. Periksa
+        juga folder spam.
+      </p>
+      <Label htmlFor='otp'>Kode OTP 6 digit</Label>
+      <InputOTP
+        id='otp'
+        autoFocus
+        autoComplete='one-time-code'
+        inputMode='numeric'
+        maxLength={6}
+        pattern={REGEXP_ONLY_DIGITS}
+        disabled={pending}
+        value={code}
+        onChange={setCode}
+        containerClassName='justify-center'
       >
-        <FormField
-          control={form.control}
-          name='otp'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className='sr-only'>One-Time Password</FormLabel>
-              <FormControl>
-                <InputOTP
-                  maxLength={6}
-                  {...field}
-                  containerClassName='justify-between sm:[&>[data-slot="input-otp-group"]>div]:w-12'
-                >
-                  <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                  </InputOTPGroup>
-                  <InputOTPSeparator />
-                  <InputOTPGroup>
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
-                  </InputOTPGroup>
-                  <InputOTPSeparator />
-                  <InputOTPGroup>
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
-                  </InputOTPGroup>
-                </InputOTP>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Button className='mt-2' disabled={otp.length < 6 || isLoading}>
-          Verify
+        <InputOTPGroup>
+          {Array.from({ length: 6 }, (_, index) => (
+            <InputOTPSlot
+              key={index}
+              index={index}
+              className='h-11 w-9 text-lg sm:w-11'
+            />
+          ))}
+        </InputOTPGroup>
+      </InputOTP>
+      <div className='flex flex-wrap justify-between gap-1'>
+        <Button
+          type='button'
+          variant='link'
+          className='px-0'
+          disabled={pending}
+          onClick={changeEmail}
+        >
+          Ganti email
         </Button>
-      </form>
-    </Form>
+        <Button
+          type='button'
+          variant='link'
+          className='px-0'
+          disabled={pending || seconds > 0}
+          onClick={resend}
+        >
+          Kirim ulang{seconds > 0 ? ` (${seconds} dtk)` : ''}
+        </Button>
+      </div>
+    </div>
   )
 }

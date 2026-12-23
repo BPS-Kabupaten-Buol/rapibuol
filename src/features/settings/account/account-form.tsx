@@ -4,6 +4,7 @@ import { useAuth } from '@/context/auth-provider'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Passkeys } from './passkeys'
 
 interface Profile {
   name: string
@@ -47,6 +48,7 @@ export function AccountForm() {
           <Input value={profile?.name ?? ''} disabled />
         )}
       </div>
+      <Passkeys />
     </div>
   )
 }

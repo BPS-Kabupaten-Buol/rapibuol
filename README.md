@@ -212,6 +212,16 @@ Variabel yang digunakan aplikasi:
 Nilai `VITE_*` tersedia di browser. Jangan menyimpan service-role key atau
 rahasia server di dalamnya.
 
+### Masuk ke RapiBuol
+
+Ketiga metode memakai akun Supabase Auth yang sama. Tidak ada migrasi data. Sebelum rilis:
+
+1. Aktifkan Email di **Authentication → Sign In / Providers**. Nonaktifkan pendaftaran publik untuk instalasi internal. Pertahankan metode kata sandi. Di **URL Configuration**, izinkan pengalihan ke `https://rapi.bpsbuol.web.id/reset-password` dan `https://rapibuol.netlify.app/reset-password`.
+2. Konfigurasikan [SMTP](https://supabase.com/docs/guides/auth/auth-smtp) yang diizinkan mengirim ke Zimbra BPS. Pilih OTP 6 digit, masa berlaku 600 detik dan jeda kirim 60 detik. Di **Authentication → Email Templates**, salin HTML [kode masuk](supabase/templates/magic_link.html) ke **Magic link or OTP** dengan subjek `Kode masuk RapiBuol` dan [pemulihan akun](supabase/templates/recovery.html) ke **Reset Password** dengan subjek `Atur ulang kata sandi RapiBuol`. Nonaktifkan pelacakan klik agar tautan pemulihan tidak ditulis ulang. Pastikan email pegawai sudah dikonfirmasi. Formulir OTP hanya menerima akun `@bps.go.id` dan tidak membuat akun. Pembatasan domain di formulir tidak menggantikan kebijakan akses Supabase.
+3. Aktifkan [Passkeys](https://supabase.com/docs/guides/auth/passkeys) di **Authentication → Passkeys** (fitur eksperimental). Nama: `RapiBuol`, ID: `rapi.bpsbuol.web.id`, origin: `https://rapi.bpsbuol.web.id`. Jangan mengganti ID setelah pendaftaran. Di domain Netlify gunakan kata sandi atau OTP, atau buka situs utama untuk passkey. Untuk pengujian lokal gunakan proyek terpisah dengan ID `localhost` dan origin `http://localhost:5173`.
+
+Di perangkat pribadi, masuk lalu buka **Settings → Account → Daftarkan passkey**. Pengguna dapat mencabutnya di tempat yang sama. Aplikasi terpasang (PWA) harus dibuka dari domain yang sama.
+
 ### Build Production
 
 Sebelum menggunakan realisasi aktivitas, jalankan

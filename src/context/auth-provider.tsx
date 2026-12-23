@@ -1,17 +1,21 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { type Session, type User } from '@supabase/supabase-js'
 import { toast } from 'sonner'
-import {
-  clearAllAuthStorage,
-  hasRememberMeFlag,
-  supabase,
-} from '@/lib/supabase'
 import {
   clearSessionDeadline,
   getSessionDeadline,
   isSessionExpired,
   setSessionDeadline,
 } from '@/lib/session-expiry'
+import {
+  REMEMBER_ME_KEY,
+  REMEMBER_EMAIL_KEY,
+  clearAllAuthStorage,
+  hasRememberMeFlag,
+  supabase,
+} from '@/lib/supabase'
+import { bpsEmail, otpCode, type Credentials } from '@/features/auth/access'
 
 /** Seberapa sering sesi diperiksa saat aplikasi terbuka. */
 const SESSION_CHECK_MS = 60 * 1000
@@ -20,8 +24,8 @@ type AuthProviderContextType = {
   session: Session | null
   user: User | null
   isLoading: boolean
-  signIn: (email: string, password: string, rememberMe?: boolean) => Promise<{ error: Error | null }>
-  signUp: (email: string, password: string) => Promise<{ error: Error | null }>
+  signIn: (credentials: Credentials, rememberMe: boolean) => Promise<void>
+  sendOtp: (email: string) => Promise<void>
   signOut: () => Promise<void>
   resetPassword: (email: string) => Promise<{ error: Error | null }>
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>
@@ -32,6 +36,7 @@ const AuthProviderContext = createContext<AuthProviderContextType | undefined>(
 )
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const cache = useQueryClient()
   const [session, setSession] = useState<Session | null>(null)
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -50,14 +55,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') cache.clear()
       setSession(session)
       setUser(session?.user ?? null)
       setIsLoading(false)
     })
 
     return () => subscription.unsubscribe()
-  }, [])
+  }, [cache])
 
   // Keluar otomatis saat batas umur sesi habis atau JWT tidak bisa diperpanjang.
   useEffect(() => {
@@ -118,24 +124,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const signIn = async (email: string, password: string, rememberMe?: boolean) => {
-    if (rememberMe !== undefined) {
-      localStorage.setItem('rapibuol_remember_me', rememberMe ? 'true' : 'false')
-    }
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+  const sendOtp = async (email: string) => {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: bpsEmail.parse(email),
+      options: { shouldCreateUser: false },
     })
-    if (!error) setSessionDeadline(rememberMe ?? false)
-    return { error: error ? new Error(error.message) : null }
+    // Don't disclose whether the address has an account.
+    if (error && error.code !== 'otp_disabled') throw error
   }
 
-  const signUp = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    })
-    return { error: error ? new Error(error.message) : null }
+  const signIn = async (credentials: Credentials, rememberMe: boolean) => {
+    const previous = localStorage.getItem(REMEMBER_ME_KEY)
+    // Supabase saves the session before its sign-in promise resolves.
+    localStorage.setItem(REMEMBER_ME_KEY, String(rememberMe))
+    try {
+      const { data, error } =
+        credentials.method === 'password'
+          ? await supabase.auth.signInWithPassword({
+              email: credentials.email,
+              password: credentials.password,
+            })
+          : credentials.method === 'otp'
+            ? await supabase.auth.verifyOtp({
+                type: 'email',
+                email: bpsEmail.parse(credentials.email),
+                token: otpCode.parse(credentials.token),
+              })
+            : await supabase.auth.signInWithPasskey()
+      if (error) throw error
+      if (!data?.session) throw new Error('Sesi tidak diterbitkan.')
+      setSessionDeadline(rememberMe)
+      if (rememberMe && data.session.user.email) {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, data.session.user.email)
+      } else {
+        localStorage.removeItem(REMEMBER_EMAIL_KEY)
+      }
+    } catch (error) {
+      if (previous === null) localStorage.removeItem(REMEMBER_ME_KEY)
+      else localStorage.setItem(REMEMBER_ME_KEY, previous)
+      throw error
+    }
   }
 
   const signOut = async () => {
@@ -165,7 +193,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoading,
         signIn,
-        signUp,
+        sendOtp,
         signOut,
         resetPassword,
         updatePassword,

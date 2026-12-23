@@ -7,7 +7,8 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing Supabase environment variables')
 }
 
-const REMEMBER_ME_KEY = 'rapibuol_remember_me'
+export const REMEMBER_ME_KEY = 'rapibuol_remember_me'
+export const REMEMBER_EMAIL_KEY = 'rapibuol_remember_email'
 
 /** Apakah sesi terakhir diminta disimpan permanen (lintas tutup browser). */
 export const hasRememberMeFlag = () =>
@@ -34,6 +35,7 @@ class RememberMeStorage {
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
+    experimental: { passkey: true },
     storage: new RememberMeStorage(),
     autoRefreshToken: true,
     persistSession: true,
