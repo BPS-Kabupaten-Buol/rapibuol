@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Activity } from '../../activities/data/schema.ts'
 import { getActivityAchievement } from '../../activities/lib/activity-achievement.ts'
-import { activityKey, type KipActivity } from './export.ts'
+import { activityKey, previewKip, type KipActivity } from './export.ts'
 import { covers, periodDates, type SavedPlan } from './rencana.ts'
 
 export const syncLabels = {
@@ -14,6 +14,10 @@ export const syncLabels = {
 export type SyncStatus = keyof typeof syncLabels
 export const outcomes = {
   starting: 'Permintaan Save dimulai',
+  editing: 'Pembaruan dimulai. Cocokkan sebelum mencoba lagi.',
+  updated: 'Edit terverifikasi pada ID kegiatan KiPApp yang sama',
+  'edit-blocked': 'Edit dihentikan sebelum Save. Ambil ulang daftar KiPApp.',
+  'edit-uncertain': 'Hasil Edit belum pasti. Periksa kegiatan di KiPApp.',
   'rk-error': 'RK, IKI, atau periode tidak sesuai. Periksa RK akun KiPApp.',
   'date-error':
     'Tanggal atau jam tidak tersedia. Periksa periode dan interval 15 menit.',
@@ -36,13 +40,23 @@ export type SyncEntry = {
   outcome: Outcome
   remote_id?: string | null
   remote_hash?: string | null
+  baseline_revision?: string | null
 }
 export function syncStatus(activity: Activity, entry?: SyncEntry): SyncStatus {
   if (!entry || entry.outcome === 'paused' || entry.outcome === 'absent')
     return 'pending'
   if (entry.outcome === 'blocked' || entry.outcome.endsWith('-error'))
     return 'failed'
-  if (entry.outcome === 'saved' || entry.outcome === 'matched')
+  if (entry.outcome === 'edit-blocked')
+    return entry.baseline_revision &&
+      entry.baseline_revision !== activity.kip_revision
+      ? 'changed'
+      : 'uncertain'
+  if (
+    entry.outcome === 'saved' ||
+    entry.outcome === 'matched' ||
+    entry.outcome === 'updated'
+  )
     return entry.revision === activity.kip_revision ? 'synced' : 'changed'
   return 'uncertain'
 }
@@ -61,7 +75,7 @@ const remoteRow = z
     tanggalSelesai: z.iso.date().nullable(),
     jamMulai: time,
     jamSelesai: time,
-    kegiatan: z.string().trim().min(1),
+    kegiatan: z.string().regex(/\S/),
     capaian: z.string(),
     dataDukung: z.string(),
     progres: z.number().min(0).max(100).nullable(),
@@ -75,6 +89,7 @@ const remoteRow = z
   )
 const packet = z.strictObject({
   version: z.literal(1),
+  editable: z.boolean().optional(),
   tahun: z.int().min(2000).max(9999),
   periode: z.string().min(1).max(160),
   kegiatan: z.array(remoteRow).max(1000),
@@ -91,7 +106,7 @@ async function identity(r: Remote): Promise<Identity> {
     r.tanggalSelesai ?? r.tanggal,
     r.jamMulai,
     r.jamSelesai,
-    r.kegiatan,
+    r.kegiatan.trim(),
     r.progres,
     r.capaian.trim(),
     r.dataDukung.trim(),
@@ -124,7 +139,7 @@ function differences(
     fields.push('jam')
   if (
     local.kegiatan.trim().replace(/\s+/g, ' ').toLowerCase() !==
-    r.kegiatan.replace(/\s+/g, ' ').toLowerCase()
+    r.kegiatan.trim().replace(/\s+/g, ' ').toLowerCase()
   )
     fields.push('kegiatan')
   if (local.progres !== r.progres) fields.push('progres')
@@ -134,10 +149,17 @@ function differences(
   return fields
 }
 
-export async function savedIdentity(input: unknown, sent: KipActivity) {
+export async function savedIdentity(
+  input: unknown,
+  sent: KipActivity,
+  expectedId?: string
+) {
   const parsed = remoteRow.safeParse(input)
   if (
     !parsed.success ||
+    (expectedId !== undefined &&
+      (parsed.data.remote_id !== expectedId ||
+        parsed.data.kegiatan !== sent.kegiatan.trim())) ||
     parsed.data.dikirim ||
     differences(sent, parsed.data).length
   ) {
@@ -145,12 +167,45 @@ export async function savedIdentity(input: unknown, sent: KipActivity) {
   }
   return identity(parsed.data)
 }
+export type KipEdit = {
+  activity: Activity
+  baseline: Identity
+  before: Remote
+  after: KipActivity
+  overwrite: boolean
+}
+
+export function editFields({ before, after }: KipEdit) {
+  const pairs: [string, string, string][] = [
+    ['RK', `#${before.rk_id}`, `#${after.rk_id}`],
+    ['Tanggal', before.tanggal, after.tanggal],
+    [
+      'Tanggal selesai',
+      before.tanggalSelesai ?? '',
+      after.tanggalSelesai ?? '',
+    ],
+    ['Jam mulai', before.jamMulai ?? '', after.jamMulai ?? ''],
+    ['Jam selesai', before.jamSelesai ?? '', after.jamSelesai ?? ''],
+    ['Kegiatan', before.kegiatan, after.kegiatan],
+    [
+      'Progres',
+      before.progres === null ? '' : `${before.progres}%`,
+      `${after.progres}%`,
+    ],
+    ['Capaian SKP', before.capaian, after.capaian],
+    ['Data Dukung', before.dataDukung, after.dataDukung],
+    ['Masukan ke capaian SKP', before.skp ? 'Ya' : 'Tidak', 'Ya'],
+  ]
+  return pairs.filter(([, from, to]) => from !== to)
+}
+
 export type Comparison = {
   activity: Activity
   rk: string
   remote?: Remote
   identity?: Identity
   change?: 'local' | 'remote' | 'conflict' | 'missing'
+  edit?: KipEdit
   reason: string
   action?: 'matched' | 'absent'
 }
@@ -168,7 +223,7 @@ export async function compareKip(
     throw new Error(
       'Data kegiatan KiPApp tidak valid. Gunakan ekstensi v1.10 atau lebih baru dan muat ulang periode.'
     )
-  const { tahun, periode, kegiatan } = parsed.data
+  const { tahun, periode, kegiatan, editable } = parsed.data
   const span = periodDates(tahun, periode)
   const remote = new Map<string, Remote | null>()
   const byRemoteId = new Map<string, Remote>()
@@ -271,10 +326,34 @@ export async function compareKip(
     )
     const complete =
       r.skp && r.capaian.trim() && r.dataDukung.trim() && r.progres !== null
-    const localChanged = entry?.revision !== a.kip_revision
-    if (linked && (!localChanged || diff.length || !complete)) {
-      const remoteChanged =
-        entry.remote_hash !== (await identity(r)).remote_hash
+    const localChanged =
+      (entry?.baseline_revision ?? entry?.revision) !== a.kip_revision
+    const current = linked ? await identity(r) : undefined
+    const remoteChanged = current && current.remote_hash !== entry?.remote_hash
+    const interrupted =
+      entry?.outcome === 'editing' ||
+      entry?.outcome === 'edit-uncertain' ||
+      entry?.outcome === 'edit-blocked'
+    if (
+      linked &&
+      (localChanged || remoteChanged) &&
+      a.description.trim() !== r.kegiatan.trim() &&
+      !diff.includes('kegiatan')
+    )
+      diff.push('kegiatan')
+    if (
+      entry?.outcome === 'editing' &&
+      Date.now() - Date.parse(entry.created_at) < 120000
+    ) {
+      row.reason = 'Edit masih berlangsung. Cocokkan kembali setelah dua menit.'
+      continue
+    }
+    if (
+      linked &&
+      ((!localChanged && !interrupted && !remoteChanged) ||
+        diff.length ||
+        !complete)
+    ) {
       if (remoteChanged && localChanged) {
         row.change = 'conflict'
         row.reason = 'Konflik: RapiBuol dan KiPApp sama-sama berubah.'
@@ -285,6 +364,39 @@ export async function compareKip(
         row.change = 'local'
         row.reason = 'Diubah di RapiBuol.'
       } else row.reason = 'Sudah tersinkron'
+      if (row.change && diff.length) {
+        const existing = remote.get(key)
+        if (r.dikirim) row.reason += ' Sudah dikirim untuk penilaian.'
+        else if (editable === undefined)
+          row.reason += ' Edit memerlukan ekstensi v1.11 atau lebih baru.'
+        else if (!editable)
+          row.reason += ' SKP terkunci atau izin Edit tidak tersedia.'
+        else if (
+          counts.get(key) !== 1 ||
+          existing === null ||
+          (existing && existing.remote_id !== linked)
+        )
+          row.reason += ' Kegiatan tujuan tidak unik.'
+        else if (entry.remote_hash && a.kip_revision) {
+          const result = previewKip([a], [plan], user)
+          const after = result.data?.activities[0]
+          if (!after) row.reason += ` ${result.errors.join(' ')}`
+          else if (
+            [after.jamMulai, after.jamSelesai].some(
+              (t) => t && Number(t.slice(3)) % 15
+            )
+          )
+            row.reason += ' Gunakan interval 15 menit.'
+          else
+            row.edit = {
+              activity: a,
+              baseline: { remote_id: linked, remote_hash: entry.remote_hash },
+              before: r,
+              after,
+              overwrite: !!remoteChanged,
+            }
+        }
+      }
     } else if (!complete)
       row.reason = 'Capaian SKP, progres, atau bukti di KiPApp belum lengkap.'
     else if (!diff.length) {
@@ -292,7 +404,7 @@ export async function compareKip(
         ? 'Kedua sisi sudah sama. Perbarui status.'
         : 'Data cocok. Tautkan ID kegiatan KiPApp.'
       row.action = 'matched'
-      row.identity = await identity(r)
+      row.identity = current ?? (await identity(r))
     }
     if (diff.length)
       row.reason += `${row.reason ? ' ' : ''}Berbeda: ${diff.join(', ')}.`

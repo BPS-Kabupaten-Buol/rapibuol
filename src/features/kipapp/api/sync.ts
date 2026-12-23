@@ -20,11 +20,20 @@ async function readEntries(
 ) {
   const rows: SyncEntry[] = []
   for (;;) {
-    const query = supabase
-      .from(history ? 'kip_sync_history' : 'kip_sync_latest')
-      .select('activity_id,revision,outcome,created_at,remote_id,remote_hash', {
-        count: 'exact',
-      })
+    const query = (
+      history
+        ? supabase
+            .from('kip_sync_history')
+            .select('activity_id,revision,outcome,created_at,remote_id', {
+              count: 'exact',
+            })
+        : supabase
+            .from('kip_sync_latest')
+            .select(
+              'activity_id,revision,outcome,created_at,remote_id,remote_hash,baseline_revision',
+              { count: 'exact' }
+            )
+    )
       .eq('user_id', userId)
       .order(history ? 'id' : 'activity_id', { ascending: false })
     if (activityId !== undefined) query.eq('activity_id', activityId)
@@ -85,7 +94,16 @@ export async function recordSync(
   rows: SyncWrite[]
 ) {
   const events = rows.map(({ activity, outcome, identity }) => {
-    if ((outcome === 'saved' || outcome === 'matched') !== !!identity)
+    if (
+      [
+        'saved',
+        'matched',
+        'editing',
+        'updated',
+        'edit-blocked',
+        'edit-uncertain',
+      ].includes(outcome) !== !!identity
+    )
       throw new Error('Identitas kegiatan KiPApp tidak sesuai.')
     if (
       activity.user_id !== userId ||

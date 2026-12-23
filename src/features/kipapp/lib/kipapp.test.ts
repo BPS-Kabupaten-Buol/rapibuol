@@ -18,6 +18,7 @@ import {
 import {
   canSend,
   compareKip,
+  editFields,
   savedIdentity,
   syncStatus,
   type SyncEntry,
@@ -256,11 +257,12 @@ async function compare(
   kegiatan: unknown[],
   entry?: SyncEntry,
   row = local,
-  all = [row]
+  all = [row],
+  editable: boolean | undefined = true
 ) {
   return (
     await compareKip(
-      { version: 1, tahun: 2026, periode: input.periode, kegiatan },
+      { version: 1, tahun: 2026, periode: input.periode, kegiatan, editable },
       all,
       [row],
       [saved],
@@ -384,13 +386,181 @@ test('ID yang sama mendeteksi perubahan lokal, perubahan KiPApp, konflik dan dat
     (await compare([{ ...remote, progres: 25 }], entry, moved)).change,
     'conflict'
   )
-  const equal = await compare([{ ...remote, progres: 75 }], entry, edited)
+  const equal = await compare(
+    [{ ...remote, kegiatan: local.description, progres: 75 }],
+    entry,
+    edited
+  )
   assert.equal(equal.action, 'matched')
   assert.notEqual(equal.identity?.remote_hash, entry.remote_hash)
   assert.equal(
     (await compare([{ ...remote, dikirim: true }], entry)).remote?.dikirim,
     true
   )
+})
+
+test('Edit menampilkan nilai sebenarnya, termasuk progres nol, dan hanya memperbarui ID yang sama', async () => {
+  const before = { ...remote, kegiatan: local.description }
+  const entry = { ...legacy, ...(await compare([before])).identity }
+  const activity = {
+    ...local,
+    kip_revision: 'v2',
+    kip_progres: 0,
+    kip_capaian: 'Dua tabel direvisi',
+  }
+  const change = await compare([before], entry, activity)
+  assert.ok(change.edit)
+  assert.equal(change.edit.overwrite, false)
+  assert.deepEqual(editFields(change.edit), [
+    ['Progres', '50%', '0%'],
+    ['Capaian SKP', local.kip_capaian, activity.kip_capaian],
+  ])
+  assert.deepEqual(change.edit.before, before)
+  const after = { ...before, progres: 0, capaian: activity.kip_capaian }
+  const receipt = await savedIdentity(
+    after,
+    change.edit.after,
+    before.remote_id
+  )
+  assert.equal(receipt.remote_id, before.remote_id)
+  await assert.rejects(
+    savedIdentity(
+      { ...after, remote_id: '456' },
+      change.edit.after,
+      before.remote_id
+    ),
+    /tidak sesuai/
+  )
+  assert.equal(
+    syncStatus(activity, {
+      ...entry,
+      ...receipt,
+      outcome: 'updated',
+      revision: activity.kip_revision,
+    }),
+    'synced'
+  )
+  assert.equal(
+    (await compare([{ ...before, progres: 55 }], entry, activity)).edit
+      ?.overwrite,
+    true
+  )
+  assert.equal(
+    (await compare([{ ...before, progres: 55 }], entry, local)).edit?.overwrite,
+    true
+  )
+})
+
+test('Edit tidak tersedia untuk ID hilang, SKP terkunci, sudah dikirim, duplikat dan isian tidak lengkap', async () => {
+  const entry = { ...legacy, ...(await compare([remote])).identity }
+  const changed = { ...local, kip_revision: 'v2', kip_progres: 75 }
+  assert.equal(
+    (await compare([remote], entry, changed, [changed], false)).edit,
+    undefined
+  )
+  assert.equal((await compare([remote], legacy, changed)).edit, undefined)
+  assert.equal(
+    (await compare([{ ...remote, remote_id: '77' }], entry, changed)).edit,
+    undefined
+  )
+  assert.equal(
+    (await compare([{ ...remote, dikirim: true }], entry, changed)).edit,
+    undefined
+  )
+  assert.equal(
+    (await compare([remote, { ...remote, remote_id: '77' }], entry, changed))
+      .edit,
+    undefined
+  )
+  for (const patch of [
+    { link_bukti_dukung: '' },
+    { kip_capaian: '' },
+    { start_time: '09:12:00' },
+    { end_date: '2026-10-01' },
+  ])
+    assert.equal(
+      (await compare([remote], entry, { ...changed, ...patch })).edit,
+      undefined
+    )
+})
+
+test('Edit terputus tidak menjadi Add dan pencocokan dapat memulihkan hasil yang sudah sama', async () => {
+  const before = { ...remote, kegiatan: local.description }
+  const entry = {
+    ...legacy,
+    ...(await compare([before])).identity,
+    revision: 'v2',
+    baseline_revision: 'v1',
+    created_at: new Date().toISOString(),
+  }
+  const row = { ...local, kip_revision: 'v2', kip_progres: 70 }
+  for (const outcome of [
+    'editing',
+    'edit-uncertain',
+    'edit-blocked',
+  ] as const) {
+    const state = { ...entry, outcome }
+    assert.equal(canSend(syncStatus(row, state)), false)
+    const change = await compare([before], state, row)
+    if (outcome === 'editing') assert.equal(change.edit, undefined)
+    else {
+      assert.equal(change.change, 'local')
+      assert.equal(
+        (await compare([{ ...before, progres: 70 }], state, row)).action,
+        'matched'
+      )
+    }
+  }
+})
+
+test('pratinjau Edit menunjukkan RK, jadwal, bukti, teks dan centang yang akan ditimpa', async () => {
+  const entry = { ...legacy, ...(await compare([remote])).identity }
+  const data = {
+    ...remote,
+    rk_id: '123',
+    tanggal: '2026-07-08',
+    tanggalSelesai: null,
+    jamMulai: null,
+    jamSelesai: null,
+    kegiatan: 'Nama kegiatan sebelumnya',
+    capaian: 'Capaian sebelumnya',
+    dataDukung: 'https://example.org/awal',
+    skp: false,
+  }
+  const row = await compare([data], entry)
+  assert.ok(row.edit?.overwrite)
+  assert.deepEqual(
+    editFields(row.edit).map(([field]) => field),
+    [
+      'RK',
+      'Tanggal',
+      'Tanggal selesai',
+      'Jam mulai',
+      'Jam selesai',
+      'Kegiatan',
+      'Capaian SKP',
+      'Data Dukung',
+      'Masukan ke capaian SKP',
+    ]
+  )
+  assert.equal(row.edit.before.remote_id, row.edit.baseline.remote_id)
+  assert.equal(row.edit.baseline.remote_hash, entry.remote_hash)
+})
+
+test('ekstensi tanpa bukti izin Edit tetap bisa mencocokkan tetapi tidak menawarkan Edit', async () => {
+  const entry = { ...legacy, ...(await compare([remote])).identity }
+  const edited = { ...local, kip_revision: 'v2', kip_progres: 60 }
+  const result = await compareKip(
+    { version: 1, tahun: 2026, periode: input.periode, kegiatan: [remote] },
+    [edited],
+    [edited],
+    [saved],
+    'owner',
+    new Map([[edited.id, entry]])
+  )
+  assert.equal(result.rows[0].change, 'local')
+  assert.equal(result.rows[0].edit, undefined)
+  assert.match(result.rows[0].reason, /v1\.11/)
 })
 
 test('RK massal harus milik akun dan mencakup seluruh rentang aktivitas utama', () => {

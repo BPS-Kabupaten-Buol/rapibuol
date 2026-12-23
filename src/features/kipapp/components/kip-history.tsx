@@ -26,6 +26,7 @@ export function KipHistory({
   close: () => void
 }) {
   const sync = useKipSync(activities, true)
+  const latest = useKipSync(activities)
   const [retry, setRetry] = useState<Activity>()
   const selected = new Map(activities.map((a) => [a.id, a]))
   const entries = sync.entries?.filter((e) => selected.has(e.activity_id))
@@ -61,7 +62,7 @@ export function KipHistory({
             {entries.map((entry) => {
               const a = selected.get(entry.activity_id)!
               const status =
-                sync.latest.get(a.id) === entry && sync.statuses.get(a.id)
+                sync.latest.get(a.id) === entry && latest.statuses.get(a.id)
               return (
                 <li
                   className='space-y-1 py-3 wrap-anywhere'

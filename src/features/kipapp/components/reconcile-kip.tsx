@@ -15,6 +15,7 @@ import type { Activity } from '@/features/activities/data/schema'
 import { usePlans } from '../api/rencana'
 import { recordSync, syncKey, useKipSync, type SyncWrite } from '../api/sync'
 import { compareKip } from '../lib/sync'
+import { EditKip } from './edit-kip'
 import { KipConnection } from './kip-connection'
 
 export function ReconcileKip({
@@ -31,6 +32,7 @@ export function ReconcileKip({
   const sync = useKipSync(activities)
   const cache = useQueryClient()
   const [selected, setSelected] = useState(new Set<number>())
+  const [editing, setEditing] = useState(false)
   const preview = useMutation({
     mutationFn: async (file: File) => {
       if (!plans.data || file.size > 2 * 1024 * 1024)
@@ -68,6 +70,17 @@ export function ReconcileKip({
   const busy =
     save.isPending || preview.isPending || plans.isFetching || sync.isLoading
   const unavailable = sync.isError || plans.isError
+  const edits = data?.rows.flatMap((row) => (row.edit ? [row.edit] : [])) ?? []
+  if (editing && data)
+    return (
+      <EditKip
+        edits={edits}
+        tahun={data.tahun}
+        periode={data.periode}
+        back={() => setEditing(false)}
+        close={close}
+      />
+    )
   return (
     <Dialog
       open
@@ -83,8 +96,8 @@ export function ReconcileKip({
           <DialogTitle>Cocokkan dengan KiPApp</DialogTitle>
           <DialogDescription>
             Bandingkan kegiatan Pelaksanaan dengan {activities.length} aktivitas
-            laporan ini. Hanya ID kegiatan dan status sinkronisasi di RapiBuol
-            yang akan diperbarui.
+            laporan ini. Tandai pasangan yang cocok atau tinjau perubahan
+            sebelum memperbarui KiPApp.
           </DialogDescription>
         </DialogHeader>
         <KipConnection
@@ -125,8 +138,8 @@ export function ReconcileKip({
             ) : (
               <>
                 <p className='text-muted-foreground'>
-                  Periksa ID dan data sebelum menandai. Kegiatan yang berbeda
-                  tidak ditimpa atau dikirim ulang.
+                  Menandai pasangan hanya memperbarui status RapiBuol. Untuk
+                  mengedit kegiatan lama, pilih Tinjau perubahan.
                 </p>
                 <p className='flex flex-wrap gap-x-3 font-medium'>
                   {(['conflict', 'remote', 'local', 'missing'] as const).map(
@@ -155,6 +168,15 @@ export function ReconcileKip({
                     }
                   )}
                 </p>
+                {edits.length > 0 && (
+                  <Button
+                    className='w-full'
+                    disabled={busy || unavailable}
+                    onClick={() => setEditing(true)}
+                  >
+                    Tinjau perubahan ({edits.length})
+                  </Button>
+                )}
                 <div className='rounded-md border'>
                   {matches.length > 0 && (
                     <label className='flex items-center gap-3 border-b bg-muted/50 p-3 font-medium'>

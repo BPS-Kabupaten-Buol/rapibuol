@@ -7,12 +7,13 @@ import {
   outcomes,
   savedIdentity,
   type Identity,
+  type KipEdit,
   type Outcome,
 } from '../lib/sync'
 
 const messages = {
   missing:
-    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.10 atau lebih baru, lalu muat ulang halaman.',
+    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.11 atau lebih baru, lalu muat ulang halaman.',
   busy: 'Ekstensi sedang digunakan. Tunggu proses sebelumnya selesai.',
   login: 'Masuk lewat SSO di tab KiPApp, lalu ulangi dari sini.',
   'no-period': 'Periode SKP tidak tersedia di akun KiPApp ini.',
@@ -29,10 +30,23 @@ export function useKipSave(userId: string) {
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [userId])
 
-  function save(button: HTMLButtonElement, data: KipBatch, rows: Activity[]) {
+  function save(
+    button: HTMLButtonElement,
+    data: KipBatch,
+    rows: Activity[],
+    edits?: KipEdit[]
+  ) {
     if (
       request.current ||
       rows.length !== data.activities.length ||
+      (edits &&
+        (edits.length !== rows.length ||
+          edits.some(
+            (edit, i) =>
+              edit.activity !== rows[i] ||
+              edit.after !== data.activities[i] ||
+              edit.before.remote_id !== edit.baseline.remote_id
+          ))) ||
       !rows.length
     )
       return
@@ -56,7 +70,7 @@ export function useKipSave(userId: string) {
       await recordSync(userId, id, [
         { activity: rows[count], outcome, identity },
       ])
-      reserved = outcome === 'starting'
+      reserved = outcome === 'starting' || outcome === 'editing'
     }
     async function receive(value: unknown) {
       if (signal.aborted) return
@@ -80,7 +94,8 @@ export function useKipSave(userId: string) {
         if (state === 'starting' && saved === count && !reserved) {
           // Jangan izinkan klik Save sebelum status aman meski tab ditutup.
           try {
-            await record('starting')
+            if (edits) await record('editing', edits[count].baseline)
+            else await record('starting')
           } finally {
             window.dispatchEvent(
               new CustomEvent(`rapibuol:reserved:${id}:${count}`, {
@@ -96,9 +111,10 @@ export function useKipSave(userId: string) {
         ) {
           const identity = await savedIdentity(
             'remote' in value ? value.remote : null,
-            data.activities[count]
+            data.activities[count],
+            edits?.[count].baseline.remote_id
           )
-          await record('saved', identity)
+          await record(edits ? 'updated' : 'saved', identity)
           count++
           if (state === 'done')
             return finish(
@@ -108,6 +124,8 @@ export function useKipSave(userId: string) {
         } else if (
           saved === count &&
           (state === 'blocked' ||
+            state === 'stale' ||
+            state === 'locked' ||
             state === 'rk-error' ||
             state === 'date-error' ||
             state === 'field-error' ||
@@ -116,6 +134,29 @@ export function useKipSave(userId: string) {
             state === 'unverified' ||
             state === 'unavailable')
         ) {
+          if (edits) {
+            const uncertain =
+              reserved && (state === 'unverified' || state === 'unavailable')
+            if (reserved)
+              await record(
+                uncertain ? 'edit-uncertain' : 'edit-blocked',
+                edits[count].baseline
+              )
+            const problem =
+              state === 'stale'
+                ? 'Data KiPApp berubah sejak pratinjau.'
+                : state === 'locked'
+                  ? 'Kegiatan sudah dikirim atau terkunci.'
+                  : uncertain
+                    ? outcomes['edit-uncertain']
+                    : outcomes[state]
+            return finish(
+              `${count}/${rows.length} pembaruan terverifikasi. ${problem} Ambil ulang daftar sebelum melanjutkan.`,
+              true
+            )
+          }
+          if (state === 'locked' || state === 'stale')
+            return finish(messages.unavailable, true)
           if (reserved || state !== 'paused') await record(state)
           return finish(
             `${count}/${rows.length} aktivitas terverifikasi. ${outcomes[state]}`,
@@ -156,10 +197,19 @@ export function useKipSave(userId: string) {
     setSaving(true)
     setStatus('Menghubungkan ke ekstensi…')
     button.dispatchEvent(
-      new CustomEvent('rapibuol:sync-identity', {
-        bubbles: true,
-        detail: { id, payload: JSON.stringify(data), track: true },
-      })
+      new CustomEvent(
+        edits ? 'rapibuol:edit-identity' : 'rapibuol:sync-identity',
+        {
+          bubbles: true,
+          detail: {
+            id,
+            payload: JSON.stringify(
+              edits ? { ...data, before: edits.map((e) => e.before) } : data
+            ),
+            track: true,
+          },
+        }
+      )
     )
   }
   return { save, batch, status, saving }

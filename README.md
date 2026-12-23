@@ -22,11 +22,13 @@ Supabase.
 
 Jalankan [migrasi RK](./docs/migrations/2026-12-22-kip-rencana-kinerja.sql)
 satu kali di Supabase SQL Editor sebelum memakai fitur ini.
-Untuk riwayat dan pencocokan, jalankan [migrasi sinkronisasi](./docs/migrations/2026-12-23-kip-sync.sql) setelah migrasi RK, lalu [migrasi ID kegiatan](./docs/migrations/2026-12-23-kip-identity.sql). Gunakan ekstensi v1.10.0 atau lebih baru.
+Untuk riwayat dan pencocokan, jalankan [migrasi sinkronisasi](./docs/migrations/2026-12-23-kip-sync.sql) setelah migrasi RK, lalu [migrasi ID kegiatan](./docs/migrations/2026-12-23-kip-identity.sql) dan [migrasi Edit](./docs/migrations/2026-12-23-kip-edit.sql). Gunakan ekstensi v1.11.0 atau lebih baru.
 
 Di **Aktivitas**, pilih status KiPApp untuk menyaring kegiatan. Klik status kegiatan untuk melihat waktu, hasil, dan alasan kegagalan. **Coba ulang** membuka pratinjau baru, bukan langsung menyimpan.
 
 Di **Laporan → Cocokkan dengan KiPApp**, pilih periode SKP dan ambil daftar Pelaksanaan. Untuk riwayat lama tanpa ID, periksa dan tandai pasangan unik dengan RK, tanggal, jam, kegiatan, progres, capaian dan bukti yang sesuai. RapiBuol menyimpan ID kegiatan dan sidik data, bukan salinan tautan bukti di riwayat. Pencocokan berikutnya menggunakan ID tersebut dan membedakan perubahan di RapiBuol, di KiPApp, atau konflik di kedua sisi. Hasil perbandingan berlaku saat daftar diambil, bukan pemantauan langsung. Tidak ada kegiatan yang ditimpa di KiPApp.
+
+Untuk mengubah kegiatan tertaut, pilih **Tinjau perubahan** setelah pencocokan. Bandingkan nilai KiPApp dengan nilai RapiBuol, pilih kegiatan, lalu konfirmasi **Perbarui**. Perubahan manual di KiPApp memerlukan persetujuan tambahan untuk ditimpa. Kegiatan terkunci, sudah dikirim, atau tanpa ID tidak dapat dipilih. Jika antrean berhenti, ambil ulang daftar dan periksa riwayat sebelum mencoba lagi. Kegiatan yang sudah berhasil disimpan tidak dibatalkan.
 
 Jika Save terputus dan tidak ditemukan, periksa akun dan daftar asli sebelum mengizinkan pengulangan. Tunggu dua menit jika proses baru saja terputus.
 
