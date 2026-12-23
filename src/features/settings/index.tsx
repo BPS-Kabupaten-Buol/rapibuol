@@ -1,5 +1,5 @@
 import { Outlet } from '@tanstack/react-router'
-import { Palette, Wrench } from 'lucide-react'
+import { Palette, Puzzle, Wrench } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -20,6 +20,11 @@ const sidebarNavItems = [
     title: 'Appearance',
     href: '/settings/appearance',
     icon: <Palette size={18} />,
+  },
+  {
+    title: 'Ekstensi KiPApp',
+    href: '/settings/extension',
+    icon: <Puzzle size={18} />,
   },
 ]
 
@@ -43,15 +48,15 @@ export function Settings() {
             Settings
           </h1>
           <p className='text-muted-foreground'>
-            Manage your account settings and set e-mail preferences.
+            Kelola akun, tampilan, dan ekstensi KiPApp.
           </p>
         </div>
         <Separator className='my-4 lg:my-6' />
         <div className='flex flex-1 flex-col space-y-2 overflow-hidden md:space-y-2 lg:flex-row lg:space-y-0 lg:space-x-12'>
-          <aside className='top-0 lg:sticky lg:w-1/5'>
+          <aside className='top-0 lg:sticky lg:w-48 lg:shrink-0'>
             <SidebarNav items={sidebarNavItems} />
           </aside>
-          <div className='flex w-full overflow-y-hidden p-1'>
+          <div className='flex min-w-0 flex-1 overflow-y-hidden p-1'>
             <Outlet />
           </div>
         </div>

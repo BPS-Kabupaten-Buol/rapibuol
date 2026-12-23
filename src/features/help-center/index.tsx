@@ -18,10 +18,10 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { useExtension } from '@/features/kipapp/components/use-extension'
 import { getGuideSections, matchesGuide } from './guides'
 
 const route = getRouteApi('/_authenticated/help-center/')
-const extensionVersion = '1.13.0'
 const screenshots = import.meta.glob<string>('./screenshots/*.webp', {
   eager: true,
   import: 'default',
@@ -29,6 +29,7 @@ const screenshots = import.meta.glob<string>('./screenshots/*.webp', {
 })
 
 export function HelpCenter() {
+  const { catalog, isFetching, refetch } = useExtension()
   const { data: roles = [] } = useUserRoles()
   const { data: teamsLed = [] } = useTeamsLed()
   const { topik } = route.useSearch()
@@ -77,7 +78,8 @@ export function HelpCenter() {
               <div>
                 <p className='text-sm font-semibold'>RapiBuol untuk KiPApp</p>
                 <p className='text-xs text-muted-foreground'>
-                  v{extensionVersion} · Brave, Chrome, Edge di laptop
+                  {catalog && `v${catalog.latest} · `}Brave, Chrome, Edge di
+                  laptop
                 </p>
               </div>
             </div>
@@ -94,13 +96,23 @@ export function HelpCenter() {
                 Panduan pemasangan
               </Link>
             )}
-            <a
-              href={`/downloads/rapibuol-kipapp-${extensionVersion}.zip`}
-              download
-              className={cn(buttonVariants(), 'min-h-11 max-sm:w-full')}
-            >
-              <Download aria-hidden /> Unduh ekstensi (.zip)
-            </a>
+            {catalog ? (
+              <a
+                href={catalog.url}
+                download
+                className={cn(buttonVariants(), 'min-h-11 max-sm:w-full')}
+              >
+                <Download aria-hidden /> Unduh ekstensi (.zip)
+              </a>
+            ) : (
+              <button
+                disabled={isFetching}
+                className={buttonVariants({ variant: 'outline' })}
+                onClick={() => void refetch()}
+              >
+                {isFetching ? 'Memeriksa versi…' : 'Coba muat ulang unduhan'}
+              </button>
+            )}
           </div>
         </div>
 

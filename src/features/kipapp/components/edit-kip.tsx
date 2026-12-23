@@ -27,7 +27,9 @@ export function EditKip({
   close: () => void
 }) {
   const { user } = useAuth()
-  const { save, saving, status, batch } = useKipSave(user?.id ?? '')
+  const { save, saving, status, batch, incompatible } = useKipSave(
+    user?.id ?? ''
+  )
   const [selected, setSelected] = useState(new Set<number>())
   const [confirmed, setConfirmed] = useState(false)
   const chosen = edits.filter((e) => selected.has(e.activity.id))
@@ -155,7 +157,11 @@ export function EditKip({
             type='button'
             data-kip-save
             disabled={
-              !user || frozen || !chosen.length || (!!overwrite && !confirmed)
+              !user ||
+              incompatible ||
+              frozen ||
+              !chosen.length ||
+              (!!overwrite && !confirmed)
             }
             onClick={(e) =>
               save(

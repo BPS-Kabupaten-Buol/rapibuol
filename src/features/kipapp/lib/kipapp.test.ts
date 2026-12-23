@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { Activity } from '../../activities/data/schema.ts'
 import { activitiesCsv, readActivitiesCsv } from './csv.ts'
 import { previewKip } from './export.ts'
+import { compareVersions, readCatalog } from './extension.ts'
 import { parsePresensi, presensiActivity } from './presensi.ts'
 import {
   assignmentRows,
@@ -23,6 +24,28 @@ import {
   syncStatus,
   type SyncEntry,
 } from './sync.ts'
+
+test('pembaruan membandingkan nomor versi dan membatasi unduhan ke ZIP lokal', () => {
+  const releases = ['1.9.9', '1.14.0', '1.12.1'].map((version) => ({
+    version,
+    changes: 'Rilis',
+  }))
+  const catalog = readCatalog({ minimum: '1.12.0', releases })
+  assert.ok(catalog)
+  assert.equal(catalog.url, '/downloads/rapibuol-kipapp-1.14.0.zip')
+  assert.ok(compareVersions('1.9.9', catalog.minimum) < 0)
+  assert.equal(compareVersions('1.14.0', catalog.latest), 0)
+  assert.ok(compareVersions('1.14.1', catalog.latest) > 0)
+  assert.equal(readCatalog({ minimum: '1.15.0', releases }), null)
+  assert.equal(readCatalog({ minimum: '1.12.0', releases: [] }), null)
+  assert.equal(
+    readCatalog({
+      minimum: '1.12.0',
+      releases: [{ version: '../other', changes: 'Rilis' }],
+    }),
+    null
+  )
+})
 
 const input = {
   version: 1,

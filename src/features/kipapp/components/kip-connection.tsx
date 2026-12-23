@@ -12,7 +12,7 @@ const choices = z.object({
 const messages = {
   login: 'Masuk lewat SSO, lalu coba lagi.',
   missing:
-    'Aktifkan ekstensi RapiBuol untuk KiPApp v1.12 atau lebih baru di profil browser yang memasang aplikasi ini, lalu buka ulang RapiBuol.',
+    'Aktifkan ekstensi di profil browser ini, lalu muat ulang RapiBuol. Periksa versi di Settings → Ekstensi KiPApp.',
   busy: 'Pengambilan lain sedang berjalan. Coba lagi sebentar.',
   unavailable:
     'Data KiPApp belum dapat dibaca. Periksa koneksi atau gunakan berkas.',
@@ -20,14 +20,24 @@ const messages = {
   'no-period': 'Periode tidak tersedia. Muat ulang daftar periode.',
 }
 
-type SourceProps = {
-  source: 'presensi' | 'rk' | 'reconcile'
-  disabled: boolean
-  onPreview: (input?: File) => void
-}
+type SourceProps = { disabled: boolean } & (
+  | {
+      source: 'presensi' | 'rk' | 'reconcile'
+      onPreview: (input?: File) => void
+    }
+  | {
+      source: 'session'
+      onPreview?: never
+      onDetected: (detected: boolean) => void
+    }
+)
 
-export function KipConnection({ source, disabled, onPreview }: SourceProps) {
-  const [status, setStatus] = useState<keyof typeof messages | 'checking'>()
+export function KipConnection(props: SourceProps) {
+  const { source, disabled, onPreview } = props
+  const sessionOnly = source === 'session'
+  const [status, setStatus] = useState<
+    keyof typeof messages | 'checking' | 'connected'
+  >()
   const [list, setList] = useState<z.infer<typeof choices>>()
   const [period, setPeriod] = useState('')
   const request = useRef<AbortController | null>(null)
@@ -44,19 +54,23 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
     const selected = button.dataset.kipPeriod
     setStatus('checking')
     let timer = window.setTimeout(() => finish('missing'), 1800)
-    function finish(state?: keyof typeof messages) {
+    function finish(state?: keyof typeof messages | 'connected') {
       controller.abort()
+      if (props.source === 'session' && state === 'missing')
+        props.onDetected(false)
       setStatus(state)
     }
     function receive(event: Event) {
       if (!(event instanceof CustomEvent)) return
       const data = event.detail
       if (data === 'checking') {
+        if (props.source === 'session') props.onDetected(true)
         window.clearTimeout(timer)
         timer = window.setTimeout(() => finish('unavailable'), 50000)
         return
       }
       if (data === 'cancel') return finish()
+      if (sessionOnly && data === 'connected') return finish('connected')
       if (data === 'empty' && source === 'reconcile' && selected && list) {
         finish()
         onPreview(
@@ -82,6 +96,7 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
             : 'unavailable'
         )
       }
+      if (sessionOnly) return finish('unavailable')
       if (!selected) {
         const options = choices.safeParse(data)
         if (!options.success || !options.data.years.includes(options.data.year))
@@ -122,7 +137,7 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
 
   function resetPreview() {
     if (input.current) input.current.value = ''
-    onPreview()
+    onPreview?.()
     setStatus(undefined)
   }
 
@@ -179,7 +194,7 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
           type='button'
           size='sm'
           variant='outline'
-          data-kip-source={source}
+          data-kip-source={sessionOnly ? undefined : source}
           data-kip-year={list?.year}
           disabled={busy}
           onClick={(e) => {
@@ -212,8 +227,12 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
               <LoaderCircle className='mr-1 inline size-4 animate-spin' />
               Membaca KiPApp di latar belakang…
             </>
+          ) : status === 'connected' ? (
+            'Terhubung. Sesi KiPApp aktif.'
           ) : status ? (
             messages[status]
+          ) : sessionOnly ? (
+            'Belum diperiksa. Pengecekan membuka tab sementara tanpa mengambil kegiatan.'
           ) : list ? (
             'Periksa pratinjau sebelum menyimpan.'
           ) : (
@@ -231,7 +250,7 @@ export function KipConnection({ source, disabled, onPreview }: SourceProps) {
           </a>
         )}
       </div>
-      {source !== 'reconcile' && (
+      {!sessionOnly && source !== 'reconcile' && (
         <label className='grid gap-2 text-sm'>
           Atau pilih berkas CSV / JSON
           <Input

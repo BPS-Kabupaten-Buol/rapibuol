@@ -18,6 +18,7 @@ type Guide = {
     | '/reports'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/extension'
     | '/teams'
     | '/users'
   roles?: readonly number[]
@@ -77,7 +78,7 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         title: 'Pasang dan perbarui ekstensi KiPApp',
         description:
           'Gunakan RapiBuol untuk KiPApp di laptop untuk mengambil RK dan log Presensi BPS, mencocokkan aktivitas, serta menyimpan atau memperbarui kegiatan. Pasang di profil browser yang Anda pakai untuk RapiBuol dan SSO BPS.',
-        to: '/activities',
+        to: '/settings/extension',
         steps: [
           'Klik Unduh ekstensi (.zip) di atas. Di Windows, klik kanan berkas ZIP, pilih Extract All (Ekstrak Semua), lalu simpan di folder tetap, misalnya Dokumen/RapiBuol/KiPApp. Jangan hapus atau pindahkan folder setelah pemasangan.',
           'Di bilah alamat browser, ketik brave://extensions untuk Brave, chrome://extensions untuk Chrome, atau edge://extensions untuk Edge. Aktifkan Developer mode (Mode pengembang).',
@@ -87,6 +88,8 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Pilih tahun dan periode SKP, lalu klik Ambil dari KiPApp. Periksa akun, periode, dan pratinjau sebelum menyimpan. Untuk kegiatan lama, gunakan Cocokkan dengan KiPApp di Rekap KiPApp terlebih dahulu agar tidak membuat duplikat.',
           'Mulai v1.13, impor, pencocokan, dan sinkronisasi berjalan di tab latar belakang. Biarkan RapiBuol terbuka untuk memantau progres. Tab KiPApp yang tidak Anda buka sendiri akan tertutup setelah berhasil. Jika perlu login ulang, pilih Masuk ke KiPApp.',
           'Di halaman Pelaksanaan, ekstensi menutup pesan “Akses notifikasi” dari KiPApp agar formulir bisa terbuka. Jika browser meminta izin notifikasi, Anda tetap memilih sendiri apakah akan mengizinkan atau memblokirnya.',
+          'Mulai v1.14, RapiBuol memeriksa versi otomatis saat dibuka. Pilih Unduh pembaruan atau Nanti saja untuk menunda pengingat versi itu sampai tab ditutup. Di Settings → Ekstensi KiPApp, pilih Cek pembaruan untuk memeriksa lagi atau Cek koneksi KiPApp untuk menguji sesi SSO.',
+          'Versi sebelum v1.14 belum bisa melaporkan nomor versi otomatis. Jika ekstensi aktif tetapi versi tidak terbaca, unduh pembaruan secara manual satu kali.',
           'Untuk memperbarui ekstensi, unduh ZIP terbaru dan ekstrak isinya ke folder ekstensi yang sama. Ganti berkas lama, klik ikon Reload (panah melingkar) pada kartu ekstensi, lalu muat ulang kedua aplikasi. Jangan memasang dua salinan.',
           'Jika ekstensi tidak terdeteksi, periksa profil browser, versi, dan izin akses situs RapiBuol serta kipapp.bps.go.id. Jika pemasangan dibatasi pengelola perangkat, hubungi admin. Impor dan ekspor berkas CSV atau JSON di RapiBuol tetap tersedia.',
         ],

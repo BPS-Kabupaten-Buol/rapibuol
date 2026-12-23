@@ -20,6 +20,8 @@ Supabase.
 
 ## Rencana Kinerja KiPApp
 
+Buka **Settings → Ekstensi KiPApp** untuk melihat versi, riwayat perubahan, unduhan ZIP dan status koneksi. Mulai v1.14.0, versi diperiksa otomatis tanpa membuka KiPApp. Hanya **Cek koneksi KiPApp** yang menguji sesi SSO. Pemasangan pembaruan tetap manual: ekstrak ke folder lama, pilih **Reload** pada kartu ekstensi, lalu muat ulang RapiBuol dan KiPApp.
+
 Jalankan [migrasi RK](./docs/migrations/2026-12-22-kip-rencana-kinerja.sql)
 satu kali di Supabase SQL Editor sebelum memakai fitur ini.
 Untuk riwayat dan pencocokan, jalankan [migrasi sinkronisasi](./docs/migrations/2026-12-23-kip-sync.sql) setelah migrasi RK, lalu [migrasi ID kegiatan](./docs/migrations/2026-12-23-kip-identity.sql) dan [migrasi Edit](./docs/migrations/2026-12-23-kip-edit.sql). Gunakan ekstensi v1.11.0 atau lebih baru.

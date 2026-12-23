@@ -1,0 +1,21 @@
+{
+  "minimum": "1.12.0",
+  "releases": [
+    {
+      "version": "1.14.0",
+      "changes": "RapiBuol dapat membaca versi ekstensi dan memberi tahu saat ada pembaruan tanpa membuka KiPApp."
+    },
+    {
+      "version": "1.13.0",
+      "changes": "Impor, pencocokan, dan sinkronisasi berjalan di latar belakang tanpa memindahkan fokus dari RapiBuol."
+    },
+    {
+      "version": "1.12.1",
+      "changes": "Pesan Akses notifikasi di KiPApp ditutup otomatis sebelum formulir dibuka."
+    },
+    {
+      "version": "1.12.0",
+      "changes": "Koneksi KiPApp dapat digunakan dari aplikasi RapiBuol yang terpasang di laptop (PWA)."
+    }
+  ]
+}

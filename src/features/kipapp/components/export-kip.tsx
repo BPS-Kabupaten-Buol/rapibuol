@@ -30,7 +30,9 @@ export function ExportKip({
   const { user } = useAuth()
   const plans = usePlans(true)
   const sync = useKipSync(activities)
-  const { save, batch, saving, status } = useKipSave(user?.id ?? '')
+  const { save, batch, saving, status, incompatible } = useKipSave(
+    user?.id ?? ''
+  )
   const [all, setAll] = useState(false)
   const remaining = activities.filter((a) => canSend(sync.statuses.get(a.id)))
   const excluded = activities.length - remaining.length
@@ -164,7 +166,7 @@ export function ExportKip({
                   type='button'
                   className='w-full'
                   data-kip-save
-                  disabled={!!batch}
+                  disabled={!!batch || incompatible}
                   onClick={(e) => save(e.currentTarget, data, rows)}
                 >
                   {saving ? (

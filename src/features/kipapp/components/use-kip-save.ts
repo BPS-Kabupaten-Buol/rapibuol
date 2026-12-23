@@ -10,6 +10,7 @@ import {
   type KipEdit,
   type Outcome,
 } from '../lib/sync'
+import { useExtension } from './use-extension'
 
 const messages = {
   missing:
@@ -24,6 +25,13 @@ const messages = {
 
 export function useKipSave(userId: string) {
   const cache = useQueryClient()
+  const { installed, catalog, incompatible } = useExtension()
+  const warning =
+    incompatible && catalog
+      ? `Ekstensi v${installed} terlalu lama. Sinkronisasi memerlukan v${catalog.minimum} atau lebih baru. Perbarui di Settings → Ekstensi KiPApp.`
+      : installed === null
+        ? 'Versi tidak terbaca. Pastikan ekstensi aktif dan sudah diperbarui di Settings → Ekstensi KiPApp sebelum sinkronisasi.'
+        : ''
   const [batch, setBatch] = useState<KipBatch | null>(null)
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
@@ -37,6 +45,7 @@ export function useKipSave(userId: string) {
     edits?: KipEdit[]
   ) {
     if (
+      incompatible ||
       request.current ||
       rows.length !== data.activities.length ||
       (edits &&
@@ -212,5 +221,5 @@ export function useKipSave(userId: string) {
       )
     )
   }
-  return { save, batch, status, saving }
+  return { save, batch, status: status || warning, saving, incompatible }
 }
