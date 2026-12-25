@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Pencil } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/auth-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -26,10 +28,47 @@ import {
 import { formatReportDate } from '@/features/reports/lib/report-period'
 import { usePlans } from './api/rencana'
 import { useKipSync } from './api/sync'
+import {
+  KipActivityEdit,
+  type KipEditSelection,
+} from './components/kip-activity-edit'
 import { PlanPicker } from './components/plan-picker'
 import { SyncSummary } from './components/sync-summary'
-import { recapGroups, type RecapGroup } from './lib/recap'
-import { syncLabels } from './lib/sync'
+import {
+  recapActivityState,
+  recapGroups,
+  recapReadiness,
+  type RecapGroup,
+} from './lib/recap'
+import { orderedPeriods, resolvePeriod, type SavedPlan } from './lib/rencana'
+
+const recapStyle = {
+  incomplete: [
+    'Belum lengkap',
+    'border-s-slate-400 bg-muted/40',
+    'bg-muted text-foreground',
+  ],
+  ready: [
+    'Lengkap · Siap disimpan',
+    'border-s-blue-500 bg-blue-50 dark:bg-blue-950/30',
+    'bg-blue-100 text-blue-950 dark:bg-blue-900 dark:text-blue-100',
+  ],
+  synced: [
+    'Sudah tersinkron',
+    'border-s-emerald-500 bg-emerald-50 dark:bg-emerald-950/30',
+    'bg-emerald-100 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-100',
+  ],
+  review: [
+    'Perlu diperiksa',
+    'border-s-amber-500 bg-amber-50 dark:bg-amber-950/25',
+    'bg-amber-100 text-amber-950 dark:bg-amber-900 dark:text-amber-100',
+  ],
+  unknown: [
+    'Status tidak tersedia',
+    'border-s-transparent',
+    'bg-muted text-foreground',
+  ],
+} as const
 
 export function KipRecap() {
   const userId = useAuth().user?.id
@@ -80,8 +119,14 @@ export function KipRecap() {
           </div>
         ) : !activities.data || !plans.data ? (
           <p role='status'>Memuat rekap…</p>
-        ) : groups.length ? (
-          <RecapList key={userId} groups={groups} all={activities.data} />
+        ) : plans.data.length && userId ? (
+          <RecapList
+            key={userId}
+            userId={userId}
+            groups={groups}
+            all={activities.data}
+            plans={plans.data}
+          />
         ) : (
           <p
             role='status'
@@ -95,11 +140,22 @@ export function KipRecap() {
   )
 }
 
-function RecapList({ groups, all }: { groups: RecapGroup[]; all: Activity[] }) {
-  const [period, setPeriod] = useState('all')
+function RecapList({
+  groups,
+  all,
+  plans,
+  userId,
+}: {
+  groups: RecapGroup[]
+  all: Activity[]
+  plans: SavedPlan[]
+  userId: string
+}) {
+  const [period, setPeriod] = useState<string>()
   const [rk, setRk] = useState('')
-  const periods = new Set(groups.map((group) => group.period))
-  const activePeriod = periods.has(period) ? period : 'all'
+  const [selection, setSelection] = useState<KipEditSelection>()
+  const periods = orderedPeriods(plans)
+  const activePeriod = resolvePeriod(periods, period)
   const options =
     activePeriod === 'all'
       ? groups
@@ -108,6 +164,10 @@ function RecapList({ groups, all }: { groups: RecapGroup[]; all: Activity[] }) {
   const shown = selected ? [selected] : options
   const rows = shown.flatMap((group) => group.rows)
   const sync = useKipSync(rows)
+  const ready =
+    sync.isLoading || sync.isError
+      ? undefined
+      : recapReadiness(rows, plans, userId, sync.statuses)
 
   return (
     <>
@@ -131,7 +191,7 @@ function RecapList({ groups, all }: { groups: RecapGroup[]; all: Activity[] }) {
             </SelectTrigger>
             <SelectContent className='w-(--radix-select-trigger-width)'>
               <SelectItem value='all'>Semua periode</SelectItem>
-              {[...periods].map((label) => (
+              {periods.map((label) => (
                 <SelectItem key={label} value={label} className='wrap-anywhere'>
                   {label}
                 </SelectItem>
@@ -158,11 +218,18 @@ function RecapList({ groups, all }: { groups: RecapGroup[]; all: Activity[] }) {
           {rows.length} aktivitas · {shown.length} RK
         </strong>
       </div>
-      <SyncSummary
-        key={selected?.plan.id ?? activePeriod}
-        activities={rows}
-        all={all}
-      />
+      {rows.length ? (
+        <SyncSummary
+          key={selected?.plan.id ?? activePeriod}
+          activities={rows}
+          all={all}
+        />
+      ) : (
+        <p role='status' className='rounded-xl border p-6 text-center'>
+          Belum ada aktivitas dengan RK pada pilihan ini. Pilih periode lain
+          atau tetapkan RK di halaman Aktivitas.
+        </p>
+      )}
       {shown.map(({ plan, period, rows }) => (
         <section
           key={plan.id}
@@ -181,41 +248,62 @@ function RecapList({ groups, all }: { groups: RecapGroup[]; all: Activity[] }) {
           <ul className='divide-y'>
             {rows.map((row) => {
               const status = sync.statuses.get(row.id)
+              const state = recapActivityState(
+                ready ? status : undefined,
+                ready?.has(row.id) ?? false
+              )
+              const [label, rowStyle, badgeStyle] = recapStyle[state]
               const progress =
                 row.kip_progres ??
                 getActivityAchievement(row.volume, row.realization)
               return (
-                <li
-                  key={row.id}
-                  className='grid gap-2 p-4 sm:grid-cols-[9rem_1fr_auto] sm:gap-4'
-                >
-                  <span className='text-muted-foreground'>
-                    {formatReportDate(row.date, row.end_date)}
-                  </span>
-                  <div className='space-y-1'>
-                    <p className='font-medium'>{row.description}</p>
-                    <p className='text-muted-foreground'>
-                      Capaian SKP: {row.kip_capaian?.trim() || 'Belum diisi'}
-                    </p>
-                  </div>
-                  <div className='flex flex-wrap items-center gap-2 sm:flex-col sm:items-end'>
-                    <span>Progres: {formatAchievement(progress)}</span>
-                    <Badge
-                      variant={status === 'synced' ? 'default' : 'secondary'}
-                    >
-                      {sync.isLoading
-                        ? 'Memuat status…'
-                        : sync.isError || !status
-                          ? 'Status tidak tersedia'
-                          : syncLabels[status]}
-                    </Badge>
-                  </div>
+                <li key={row.id} className={cn('border-s-4', rowStyle)}>
+                  <button
+                    type='button'
+                    aria-haspopup='dialog'
+                    className='grid min-h-11 w-full cursor-pointer gap-2 p-4 text-start hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:gap-4'
+                    onClick={(event) =>
+                      setSelection({
+                        activity: row,
+                        trigger: event.currentTarget,
+                      })
+                    }
+                  >
+                    <span className='text-muted-foreground'>
+                      {formatReportDate(row.date, row.end_date)}
+                    </span>
+                    <span className='space-y-1'>
+                      <span className='flex items-start gap-2 font-semibold'>
+                        {row.description}
+                        <Pencil
+                          aria-hidden
+                          className='mt-0.5 size-4 shrink-0 text-muted-foreground'
+                        />
+                      </span>
+                      <span className='block text-muted-foreground'>
+                        Capaian SKP: {row.kip_capaian?.trim() || 'Belum diisi'}
+                      </span>
+                    </span>
+                    <span className='flex flex-wrap items-center gap-2 sm:flex-col sm:items-end'>
+                      <Badge
+                        variant='outline'
+                        className={cn('whitespace-normal', badgeStyle)}
+                      >
+                        {sync.isLoading ? 'Memuat status…' : label}
+                      </Badge>
+                      <span>Progres: {formatAchievement(progress)}</span>
+                    </span>
+                  </button>
                 </li>
               )
             })}
           </ul>
         </section>
       ))}
+      <KipActivityEdit
+        selection={selection}
+        close={() => setSelection(undefined)}
+      />
     </>
   )
 }

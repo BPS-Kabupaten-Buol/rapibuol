@@ -148,7 +148,7 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Pilih periode cepat atau gunakan bulan dan tahun untuk meninjau riwayat. Aktivitas beberapa hari ikut tampil jika jadwalnya beririsan dengan periode.',
           'Ganti tampilan dengan ikon Kartu atau Tabel. Gunakan View untuk memilih kolom yang tampil di tabel. Klik deskripsi atau kartu untuk membuka detail.',
           'Di tampilan Kartu, urutkan berdasarkan tanggal atau nama. Seret pegangan kartu untuk menyusun urutan manual. Urutan disimpan per akun di perangkat ini.',
-          'Nama RK tampil di kartu aktivitas yang sudah ditautkan. Buka detail untuk melihat properti yang sudah diisi di bawah tombol Duplikat.',
+          'Nama RK ditonjolkan di kartu dan tabel. Gabungkan filter Rencana Kinerja dan Status sinkronisasi KiPApp, misalnya Sudah ada RK dan Belum tersinkron.',
         ],
         images: [
           [
@@ -348,8 +348,8 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         to: '/reports',
         steps: [
           'Laporan dibuka pada triwulan berjalan. Pilih periode dan tahun lain atau ubah jenis ke Bulanan.',
-          'Untuk melihat hanya aktivitas dengan Rencana Kinerja (RK), buka Rekap KiPApp. Gunakan filter periode atau RK untuk mempersempit daftar jika perlu.',
-          'Periksa nama pegawai, periode, ringkasan, dan baris pada pratinjau. Perbarui aktivitas sumber jika jadwal, target, realisasi, bukti dukung, atau status perlu dikoreksi.',
+          'Rekap KiPApp dan RK KiPApp membuka periode SKP terbaru. Di Rekap atau daftar Aktivitas terkait di RK KiPApp, klik aktivitas untuk langsung mengeditnya.',
+          'Periksa nama pegawai, periode, ringkasan, dan kartu kegiatan di Laporan. Perbarui aktivitas sumber jika jadwal, target, realisasi, bukti dukung, atau status perlu dikoreksi.',
           'Pilih DOCX untuk menyunting laporan di Word, Excel untuk mengolah data, atau PDF untuk menyimpan dan mencetak laporan.',
           'Dengan ekstensi v1.12 atau lebih baru, pilih Cocokkan dengan KiPApp. Jika memakai aplikasi terpasang di laptop, gunakan ekstensi dan login SSO pada profil browser yang memasang RapiBuol. Periksa akun dan periode sebelum menandai pasangan yang cocok.',
           'Untuk mengedit kegiatan tertaut, pilih Tinjau perubahan. Periksa nilai lama dan baru, pilih kegiatan, lalu konfirmasi Perbarui. Perubahan di KiPApp memerlukan persetujuan tambahan. Jika terhenti, cocokkan kembali sebelum melanjutkan.',

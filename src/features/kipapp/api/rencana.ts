@@ -42,13 +42,14 @@ export function usePlans(enabled: boolean, withUsage = false) {
 }
 
 export async function planActivities(userId: string, planId: string) {
-  const rows: Pick<Activity, 'id' | 'date' | 'description'>[] = []
+  const rows: Activity[] = []
   while (true) {
     const { data, count, error } = await supabase
       .from('activities')
-      .select('id,date,description', { count: 'exact' })
+      .select('*', { count: 'exact' })
       .eq('user_id', userId)
       .eq('kip_rk_id', planId)
+      .is('parent_id', null)
       .order('date', { ascending: false })
       .order('id')
       .range(rows.length, rows.length + 499)

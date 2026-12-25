@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Activity } from '../../activities/data/schema.ts'
-import { recapGroups } from './recap.ts'
-import type { SavedPlan } from './rencana.ts'
+import { recapGroups, recapReadiness, recapActivityState } from './recap.ts'
+import { orderedPeriods, resolvePeriod, type SavedPlan } from './rencana.ts'
+import type { SyncStatus } from './sync.ts'
 
 test('Rekap memisahkan periode RK dan menyertakan aktivitas utama sendiri meski capaian kosong', () => {
   const plan: SavedPlan = {
@@ -60,4 +61,90 @@ test('Rekap memisahkan periode RK dan menyertakan aktivitas utama sendiri meski 
       ['2026 · Triwulan II', [2]],
     ]
   )
+})
+
+test('default periode mengikuti tanggal mulai terbaru, termasuk RK yang belum dipakai', () => {
+  const plan = (
+    tahun: number,
+    periode: string,
+    mulai: string,
+    selesai: string
+  ) => ({ tahun, periode, mulai, selesai })
+  const older = plan(2025, 'Triwulan IV', '2025-10-01', '2025-12-31')
+  const annual = plan(2026, 'Tahunan', '2026-01-01', '2026-12-31')
+  const latest = plan(2026, 'Triwulan IV', '2026-10-01', '2026-12-31')
+  const periods = orderedPeriods([older, latest, annual, latest])
+  assert.deepEqual(periods, [
+    '2026 · Triwulan IV',
+    '2026 · Tahunan',
+    '2025 · Triwulan IV',
+  ])
+  assert.equal(resolvePeriod(periods), periods[0])
+  assert.equal(resolvePeriod(periods, 'all'), 'all')
+  assert.equal(resolvePeriod(periods, periods[2]), periods[2])
+  assert.equal(resolvePeriod(periods, 'periode dihapus'), periods[0])
+  assert.equal(resolvePeriod([]), 'all')
+})
+
+test('kelengkapan rekap mengikuti antrean nyata, bukan status selesai atau warna sinkron saja', () => {
+  const plan: SavedPlan = {
+    id: 'rk',
+    user_id: 'owner',
+    tahun: 2026,
+    periode: 'Triwulan I',
+    mulai: '2026-01-01',
+    selesai: '2026-03-31',
+    kip_rk_id: '9',
+    nama: 'Statistik daerah',
+    jenis: 'Utama',
+    jumlah_iki: 1,
+  }
+  const base: Activity = {
+    id: 1,
+    user_id: 'owner',
+    kip_rk_id: plan.id,
+    description: 'Menyusun tabel statistik',
+    date: plan.mulai,
+    end_date: null,
+    start_time: null,
+    end_time: null,
+    volume: 1,
+    realization: 1,
+    unit: null,
+    assignor: null,
+    is_done: false,
+    created_at: plan.mulai,
+    updated_at: null,
+    link_bukti_dukung: 'https://example.org/bukti',
+    coordinates: null,
+    kip_capaian: 'Laporan disusun dengan baik',
+    kip_progres: 100,
+  }
+  const rows = [
+    base,
+    { ...base, id: 2 },
+    { ...base, id: 3, link_bukti_dukung: null, is_done: true },
+    { ...base, id: 4 },
+    { ...base, id: 5 },
+    { ...base, id: 6 },
+    { ...base, id: 7, description: 'Pemeriksaan hasil survei' },
+  ]
+  const status = new Map<number, SyncStatus>([
+    [1, 'pending'],
+    [2, 'pending'],
+    [3, 'pending'],
+    [4, 'synced'],
+    [5, 'uncertain'],
+    [6, 'changed'],
+    [7, 'failed'],
+  ])
+  const ready = recapReadiness(rows, [plan], 'owner', status)
+  assert.deepEqual([...ready], [1, 7])
+  assert.deepEqual(
+    rows.map((row) =>
+      recapActivityState(status.get(row.id), ready.has(row.id))
+    ),
+    ['ready', 'incomplete', 'incomplete', 'synced', 'review', 'review', 'ready']
+  )
+  assert.equal(recapActivityState(undefined, true), 'unknown')
 })

@@ -38,8 +38,31 @@ export function removablePlans(rows: ManagedPlan[]) {
   return rows.filter((plan) => plan.activities?.[0]?.count === 0)
 }
 
-export function periodLabel(plan: Plan) {
+export function periodLabel(plan: Pick<Plan, 'tahun' | 'periode'>) {
   return `${plan.tahun} · ${plan.periode}`
+}
+
+export function orderedPeriods(
+  plans: readonly Pick<Plan, 'tahun' | 'periode' | 'mulai' | 'selesai'>[]
+) {
+  return [
+    ...new Set(
+      [...plans]
+        .sort(
+          (a, b) =>
+            b.mulai.localeCompare(a.mulai) ||
+            b.selesai.localeCompare(a.selesai) ||
+            a.periode.localeCompare(b.periode, 'id')
+        )
+        .map(periodLabel)
+    ),
+  ]
+}
+
+export function resolvePeriod(periods: string[], selected?: string) {
+  return selected && (selected === 'all' || periods.includes(selected))
+    ? selected
+    : (periods[0] ?? 'all')
 }
 
 export function groupPlans<T extends SavedPlan>(plans: T[]) {

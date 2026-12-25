@@ -37,8 +37,10 @@ import { PlanDialog, type PlanAction } from './components/plan-dialog'
 import {
   filterPlans,
   groupPlans,
+  orderedPeriods,
   periodLabel,
   removablePlans,
+  resolvePeriod,
   type ManagedPlan,
 } from './lib/rencana'
 
@@ -63,15 +65,15 @@ export function PlanManager() {
 function PlanList() {
   const plans = usePlans(true, true)
   const [query, setQuery] = useState('')
-  const [period, setPeriod] = useState('all')
+  const [period, setPeriod] = useState<string>()
   const [usage, setUsage] = useState('all')
   const [action, setAction] = useState<PlanAction>()
   const [selected, setSelected] = useState(new Set<string>())
   const [pending, setPending] = useState<ManagedPlan[]>([])
   const cache = useQueryClient()
   const all = plans.data ?? []
-  const periods = new Set(all.map(periodLabel))
-  const activePeriod = periods.has(period) ? period : 'all'
+  const periods = orderedPeriods(all)
+  const activePeriod = resolvePeriod(periods, period)
   const matches = filterPlans(
     all,
     activePeriod === 'all' ? '' : activePeriod,
@@ -161,7 +163,7 @@ function PlanList() {
                 </SelectTrigger>
                 <SelectContent className='max-w-[calc(100vw-2rem)]'>
                   <SelectItem value='all'>Semua periode</SelectItem>
-                  {[...periods].map((label) => (
+                  {periods.map((label) => (
                     <SelectItem
                       className='whitespace-normal'
                       key={label}

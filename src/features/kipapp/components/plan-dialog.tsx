@@ -28,6 +28,7 @@ import {
   type SavedPlan,
   type Plan,
 } from '../lib/rencana'
+import { KipActivityEdit, type KipEditSelection } from './kip-activity-edit'
 
 export type PlanAction = {
   kind: 'links' | 'edit'
@@ -164,6 +165,8 @@ function LinkedActivities({
   plan: SavedPlan
   close: () => void
 }) {
+  const cache = useQueryClient()
+  const [selection, setSelection] = useState<KipEditSelection>()
   const result = useQuery({
     queryKey: ['kip-rk', plan.user_id, 'activities', plan.id],
     queryFn: () => planActivities(plan.user_id, plan.id),
@@ -173,22 +176,45 @@ function LinkedActivities({
     <>
       <p className='text-sm font-medium wrap-anywhere'>{plan.nama}</p>
       {result.isError ? (
-        <p role='alert'>Aktivitas tidak dapat dimuat.</p>
+        <div className='space-y-2'>
+          <p role='alert'>Aktivitas tidak dapat dimuat.</p>
+          <Button
+            variant='outline'
+            className='min-h-11'
+            onClick={() => void result.refetch()}
+          >
+            Coba lagi
+          </Button>
+        </div>
       ) : !result.data ? (
         <p role='status'>Memuat aktivitas…</p>
       ) : result.data.length ? (
         <>
           <ul className='max-h-[42dvh] divide-y overflow-y-auto rounded-md border text-sm'>
             {result.data.map((item) => (
-              <li key={item.id} className='space-y-1 p-3 wrap-anywhere'>
-                <p className='text-xs text-muted-foreground'>{item.date}</p>
-                {item.description}
+              <li key={item.id}>
+                <button
+                  type='button'
+                  aria-haspopup='dialog'
+                  className='flex min-h-11 w-full cursor-pointer flex-col gap-1 p-3 text-start wrap-anywhere hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+                  onClick={(event) =>
+                    setSelection({
+                      activity: item,
+                      trigger: event.currentTarget,
+                    })
+                  }
+                >
+                  <span className='text-xs text-muted-foreground'>
+                    {item.date}
+                  </span>
+                  <span className='font-medium'>{item.description}</span>
+                </button>
               </li>
             ))}
           </ul>
           <p className='text-sm text-muted-foreground'>
-            Untuk menghapus RK ini, pindahkan aktivitas melalui Aktivitas →
-            Pilih → Tetapkan RK.
+            Pilih aktivitas untuk mengeditnya, termasuk mengganti atau melepas
+            RK.
           </p>
         </>
       ) : (
@@ -201,6 +227,13 @@ function LinkedActivities({
           Tutup
         </Button>
       </DialogFooter>
+      <KipActivityEdit
+        selection={selection}
+        close={() => setSelection(undefined)}
+        onSaved={() =>
+          void cache.invalidateQueries({ queryKey: ['kip-rk', plan.user_id] })
+        }
+      />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId } from 'react'
 import { type Table } from '@tanstack/react-table'
 import {
   Users,
@@ -25,7 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { usePlans } from '@/features/kipapp/api/rencana'
 import { type Team } from '@/features/teams/api/teams'
 import { type Unit } from '@/features/units/api/units'
 import { type Activity } from '../data/schema'
@@ -42,6 +41,7 @@ interface ActivitiesCardsProps {
   teams: Team[]
   units: Unit[]
   renderSync: (activity: Activity) => React.ReactNode
+  renderPlan: (activity: Activity) => React.ReactNode
   onMove: (move: ActivityMove) => void
 }
 
@@ -163,15 +163,11 @@ export function ActivitiesCards({
   teams,
   units,
   renderSync,
+  renderPlan,
   onMove,
 }: ActivitiesCardsProps) {
   const { setDetailActivity, selectionMode } = useActivities()
   const rows = table.getRowModel().rows
-  const { data: plans } = usePlans(rows.some((row) => !!row.original.kip_rk_id))
-  const planNames = useMemo(
-    () => new Map(plans?.map(({ id, nama }) => [id, nama])),
-    [plans]
-  )
   const reorderHintId = useId()
   const { listRef, drag, handleProps, focusHandle } = useActivityDrag({
     idAt: (index) => rows[index]?.original.id,
@@ -196,7 +192,6 @@ export function ActivitiesCards({
     >
       {rows.map((row, i) => {
         const activity = row.original
-        const planName = activity.kip_rk_id && planNames.get(activity.kip_rk_id)
         const isDone = activity.is_done
         const duration =
           !activity.end_date || activity.end_date <= activity.date
@@ -301,11 +296,7 @@ export function ActivitiesCards({
               >
                 {activity.description}
               </p>
-              {planName && (
-                <p className='text-sm wrap-anywhere text-muted-foreground'>
-                  <span className='font-medium'>RK:</span> {planName}
-                </p>
-              )}
+              {renderPlan(activity)}
               <SubtaskSummary activityId={activity.id} />
 
               {activity.notes && (

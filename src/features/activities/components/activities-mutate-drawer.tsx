@@ -65,6 +65,7 @@ type ActivityMutateDrawerProps = {
   duplicateFrom?: Activity | null
   parentActivity?: Activity | null
   onSaved?: (activity: Activity) => void
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 const formSchema = z.object({
@@ -102,6 +103,7 @@ export function ActivitiesMutateDrawer({
   duplicateFrom,
   parentActivity,
   onSaved,
+  onCloseAutoFocus,
 }: ActivityMutateDrawerProps) {
   const isUpdate = !!currentRow
   // Nilai awal: baris yang diubah, atau salinan aktivitas, atau form kosong.
@@ -453,7 +455,10 @@ export function ActivitiesMutateDrawer({
         form.reset()
       }}
     >
-      <SheetContent className='flex w-full flex-col sm:max-w-md'>
+      <SheetContent
+        className='flex w-full flex-col sm:max-w-md'
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <SheetHeader className='text-start'>
           <SheetTitle>
             {isUpdate ? 'Perbarui' : duplicateFrom ? 'Duplikat' : 'Buat'}{' '}

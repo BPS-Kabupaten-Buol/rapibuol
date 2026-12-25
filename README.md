@@ -26,13 +26,15 @@ Jalankan [migrasi RK](./docs/migrations/2026-12-22-kip-rencana-kinerja.sql)
 satu kali di Supabase SQL Editor sebelum memakai fitur ini.
 Untuk riwayat dan pencocokan, jalankan [migrasi sinkronisasi](./docs/migrations/2026-12-23-kip-sync.sql) setelah migrasi RK, lalu [migrasi ID kegiatan](./docs/migrations/2026-12-23-kip-identity.sql), [migrasi Edit](./docs/migrations/2026-12-23-kip-edit.sql), dan [migrasi pemulihan tautan](./docs/migrations/2026-12-23-kip-relink.sql). Gunakan ekstensi v1.11.0 atau lebih baru.
 
-Di **Aktivitas**, pilih status KiPApp untuk menyaring kegiatan. Klik status kegiatan untuk melihat waktu, hasil, dan alasan kegagalan. **Coba ulang** membuka pratinjau baru, bukan langsung menyimpan.
+Di **Aktivitas**, gabungkan filter **Rencana Kinerja** dan **Status sinkronisasi KiPApp**. Klik status kegiatan untuk melihat waktu, hasil, dan alasan kegagalan. **Coba ulang** membuka pratinjau baru, bukan langsung menyimpan.
 
 Untuk aplikasi RapiBuol yang terpasang di laptop, aktifkan ekstensi v1.12.0 atau lebih baru dan masuk ke KiPApp pada profil browser yang sama. Ekstensi membuka tab KiPApp di jendela browser biasa, bukan di dalam jendela aplikasi.
 
-Di **Aktivitas**, kartu menampilkan RK. Urutkan menurut tanggal atau nama, atau seret kartu untuk menyimpan urutan manual per akun di perangkat ini. Buka detail untuk melihat properti yang sudah terisi di bawah tombol **Duplikat**.
+Di **Aktivitas**, nama RK ditonjolkan di tampilan kartu dan tabel. Urutkan menurut tanggal atau nama, atau seret kartu untuk menyimpan urutan manual per akun di perangkat ini. Buka detail untuk melihat properti yang sudah terisi di bawah tombol **Duplikat**.
 
-**Rekap KiPApp** mengelompokkan aktivitas utama yang sudah memiliki RK. Filter periode dan RK bersifat opsional; panduan sinkronisasi meminta periode jika ada beberapa pilihan. **Laporan** tetap mencakup aktivitas tanpa RK dan dibuka pada triwulan berjalan.
+**RK KiPApp** dan **Rekap KiPApp** membuka periode SKP terbaru. Pilihan **Semua periode** tetap tersedia. Di Rekap, klik aktivitas untuk langsung mengeditnya. Label abu-abu berarti **Belum lengkap**, biru **Lengkap · Siap disimpan**, dan hijau **Sudah tersinkron**. Aktivitas yang berubah atau belum terverifikasi ditandai **Perlu diperiksa**.
+
+**Laporan** menampilkan kartu kegiatan, termasuk aktivitas tanpa RK, dan dibuka pada triwulan berjalan. Tampilan cetak dan unduhan tetap menggunakan format laporan.
 
 Di **Laporan → Pilihan lainnya → Cocokkan dengan KiPApp**, pilih periode SKP dan ambil daftar Pelaksanaan. Untuk riwayat lama tanpa ID, periksa dan tandai pasangan unik dengan RK, tanggal, jam, kegiatan, progres, capaian dan bukti yang sesuai. RapiBuol menyimpan ID kegiatan dan sidik data, bukan salinan tautan bukti di riwayat. Pencocokan berikutnya menggunakan ID tersebut dan membedakan perubahan di RapiBuol, di KiPApp, atau konflik di kedua sisi. Hasil perbandingan berlaku saat daftar diambil, bukan pemantauan langsung. Tidak ada kegiatan yang ditimpa di KiPApp.
 
@@ -80,8 +82,8 @@ lalu coba lagi. Pastikan kedua akun milik Anda karena identitas tidak dicocokkan
 Periksa pratinjau sebelum menekan **Impor** atau **Simpan**. Impor CSV dan JSON
 tetap tersedia tanpa ekstensi.
 
-Di menu **RK KiPApp**, cari nama atau ID, pilih periode, dan klik jumlah aktivitas
-untuk melihat pekerjaan terkait. **Edit** hanya mengubah data di RapiBuol. Nama
+Di menu **RK KiPApp**, klik jumlah aktivitas untuk melihat pekerjaan terkait,
+lalu klik aktivitas untuk mengeditnya. **Edit RK** hanya mengubah data di RapiBuol. Nama
 harus cocok dengan KiPApp untuk pengisian otomatis. Impor ulang dapat mengganti
 koreksi lokal. ID dan periode mengikuti berkas sumber. Untuk menghapus RK yang
 belum dipakai, jalankan [migrasi izin hapus RK](./docs/migrations/2026-12-22-kip-delete-plan.sql)

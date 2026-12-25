@@ -1,7 +1,33 @@
 import type { Activity } from '../../activities/data/schema.ts'
+import { prepareKip } from './export.ts'
 import { periodLabel, type SavedPlan } from './rencana.ts'
+import { canSend, type SyncStatus } from './sync.ts'
 
 export type RecapGroup = { plan: SavedPlan; period: string; rows: Activity[] }
+
+export function recapReadiness(
+  activities: Activity[],
+  plans: SavedPlan[],
+  userId: string,
+  statuses: ReadonlyMap<number, SyncStatus>
+) {
+  const pending = activities.filter(({ id }) => canSend(statuses.get(id)))
+  const { groups } = prepareKip(pending, plans, userId)
+  const ready = new Set<number>()
+  for (const { rows } of groups.values())
+    for (const { id } of rows) ready.add(id)
+  return ready
+}
+
+export function recapActivityState(
+  status: SyncStatus | undefined,
+  ready: boolean
+) {
+  if (status === 'synced') return 'synced'
+  if (status === 'changed' || status === 'uncertain') return 'review'
+  if (!status) return 'unknown'
+  return ready ? 'ready' : 'incomplete'
+}
 
 export function recapGroups(
   activities: Activity[],

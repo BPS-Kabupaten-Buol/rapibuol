@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
+import { usePlans } from '@/features/kipapp/api/rencana'
 import { useKipSync } from '@/features/kipapp/api/sync'
 import { KipHistory } from '@/features/kipapp/components/kip-history'
 import { syncLabels, type SyncStatus } from '@/features/kipapp/lib/sync'
@@ -70,6 +71,11 @@ import { exportActivities } from '../lib/export-activities'
 import { ActivitiesCards } from './activities-cards'
 import { activitiesColumns } from './activities-columns'
 import { useActivities } from './activities-provider'
+import {
+  matchesActivityFilters,
+  type RkFilter,
+  type SyncFilter,
+} from './activity-filters'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 
 const route = getRouteApi('/_authenticated/activities/')
@@ -134,7 +140,8 @@ function ActivityList({
   })
 
   const sync = useKipSync(data)
-  const [syncFilter, setSyncFilter] = useState<SyncStatus | 'all'>('all')
+  const [rkFilter, setRkFilter] = useState<RkFilter>('all')
+  const [syncFilter, setSyncFilter] = useState<SyncFilter>('all')
   const [history, setHistory] = useState<Activity[]>()
   const syncMessage = sync.isError
     ? 'Status tidak tersedia'
@@ -232,8 +239,12 @@ function ActivityList({
     const filtered = data.filter(
       (activity) =>
         isActivityWithinRange(activity, range) &&
-        (syncFilter === 'all' ||
-          (!syncMessage && sync.statuses.get(activity.id) === syncFilter))
+        matchesActivityFilters(
+          activity.kip_rk_id,
+          syncMessage ? undefined : sync.statuses.get(activity.id),
+          rkFilter,
+          syncFilter
+        )
     )
     if (viewMode === 'card') filtered.sort(compareCards(cardOrder))
     return filtered
@@ -241,12 +252,36 @@ function ActivityList({
     data,
     dateFilter,
     period,
+    rkFilter,
     syncFilter,
     syncMessage,
     sync.statuses,
     viewMode,
     cardOrder,
   ])
+
+  const plans = usePlans(filteredData.some((activity) => !!activity.kip_rk_id))
+  const planNames = useMemo(
+    () => new Map(plans.data?.map(({ id, nama }) => [id, nama])),
+    [plans.data]
+  )
+
+  function renderPlan({ kip_rk_id: id }: Activity) {
+    if (!id) {
+      return (
+        <span className='self-start rounded-md border border-dashed px-2 py-1 text-xs font-medium text-muted-foreground'>
+          Belum ada RK
+        </span>
+      )
+    }
+    return (
+      <p className='rounded-md border-s-4 border-primary bg-primary/10 px-2 py-1.5 text-sm wrap-anywhere whitespace-normal'>
+        <span className='font-semibold'>Rencana Kinerja:</span>{' '}
+        {planNames.get(id)?.trim() ||
+          (plans.isLoading ? 'Memuat nama RK…' : 'Nama RK tidak tersedia')}
+      </p>
+    )
+  }
 
   // Local UI-only states
   const [rowSelection, setRowSelection] = useState({})
@@ -288,7 +323,13 @@ function ActivityList({
     // Autosave tidak boleh mereset halaman dan memicu navigasi drawer.
     autoResetPageIndex: false,
     manualSorting: viewMode === 'card',
-    columns: activitiesColumns(teams, units, selectionMode, renderSync),
+    columns: activitiesColumns(
+      teams,
+      units,
+      selectionMode,
+      renderSync,
+      renderPlan
+    ),
     state: {
       sorting,
       columnVisibility,
@@ -512,7 +553,7 @@ function ActivityList({
           </div>
         }
       />
-      <div className='flex flex-wrap items-center gap-2'>
+      <div className='flex flex-wrap items-end gap-2'>
         {viewMode === 'card' && (
           <Select
             value={cardOrder.sort}
@@ -541,29 +582,44 @@ function ActivityList({
             </SelectContent>
           </Select>
         )}
-        <Select
-          value={syncFilter}
-          onValueChange={(value) => {
-            setSyncFilter(value as SyncStatus | 'all')
-            if (pagination.pageIndex) table.setPageIndex(0)
-          }}
-        >
-          <SelectTrigger
-            size='sm'
-            aria-label='Status sinkronisasi KiPApp'
-            className='max-w-full text-xs'
+        <label className='grid min-w-0 gap-1 text-sm font-medium'>
+          Rencana Kinerja
+          <select
+            className='min-h-11 rounded-md border bg-background px-2 font-normal'
+            value={rkFilter}
+            onChange={(event) => {
+              setRkFilter(event.target.value as RkFilter)
+              if (pagination.pageIndex) table.setPageIndex(0)
+            }}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>Semua status KiPApp</SelectItem>
-            {Object.entries(syncLabels).map(([value, label]) => (
-              <SelectItem key={value} value={value} disabled={!!syncMessage}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <option value='all'>Semua RK</option>
+            <option value='linked'>Sudah ada RK</option>
+            <option value='unlinked'>Belum ada RK</option>
+          </select>
+        </label>
+        <label className='grid min-w-0 gap-1 text-sm font-medium'>
+          Status sinkronisasi KiPApp
+          <select
+            className='min-h-11 rounded-md border bg-background px-2 font-normal'
+            value={syncFilter}
+            onChange={(event) => {
+              setSyncFilter(event.target.value as SyncFilter)
+              if (pagination.pageIndex) table.setPageIndex(0)
+            }}
+          >
+            <option value='all'>Semua status KiPApp</option>
+            <optgroup label='Sinkronisasi' disabled={!!syncMessage}>
+              <option value='synced'>Sudah tersinkron</option>
+              <option value='unsynced'>Belum tersinkron</option>
+            </optgroup>
+            <optgroup label='Rincian belum tersinkron' disabled={!!syncMessage}>
+              <option value='pending'>Menunggu sinkronisasi</option>
+              <option value='failed'>{syncLabels.failed}</option>
+              <option value='changed'>{syncLabels.changed}</option>
+              <option value='uncertain'>{syncLabels.uncertain}</option>
+            </optgroup>
+          </select>
+        </label>
         <Button
           variant='outline'
           size='sm'
@@ -745,6 +801,7 @@ function ActivityList({
           teams={teams}
           units={units}
           renderSync={renderSync}
+          renderPlan={renderPlan}
           onMove={({ id, beforeId }) => {
             const page = table.getRowModel().rows.map((row) => row.original.id)
             const ids = moveActivityCard(data, cardOrder, page, id, beforeId)

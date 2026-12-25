@@ -32,7 +32,8 @@ export const activitiesColumns = (
   teams: Team[],
   units: Unit[],
   selectionMode: boolean,
-  renderSync: (activity: Activity) => React.ReactNode
+  renderSync: (activity: Activity) => React.ReactNode,
+  renderPlan: (activity: Activity) => React.ReactNode
 ): ColumnDef<Activity>[] => [
   {
     id: 'select',
@@ -85,7 +86,7 @@ export const activitiesColumns = (
 
           {/* Gunakan whitespace-normal agar teks bisa wrap ke bawah */}
           {/* Atau gunakan line-clamp-2 jika ingin membatasi hanya 2 baris */}
-          <div className='flex flex-col'>
+          <div className='flex max-w-xl min-w-0 flex-col'>
             <span
               className={cn(
                 'leading-tight font-medium break-words whitespace-normal',
@@ -94,6 +95,7 @@ export const activitiesColumns = (
             >
               {row.getValue('description')}
             </span>
+            <div className='mt-2'>{renderPlan(row.original)}</div>
             <SubtaskSummary activityId={row.original.id} />
           </div>
         </div>
