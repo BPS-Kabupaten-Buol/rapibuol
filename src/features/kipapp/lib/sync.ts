@@ -353,13 +353,25 @@ export async function compareKip(
       },
       r
     )
-    const complete =
-      r.skp && r.capaian.trim() && r.dataDukung.trim() && r.progres !== null
+    const hasCapaian = !!r.capaian.trim()
+    const hasEvidence = !!r.dataDukung.trim()
+    const complete = r.skp && hasCapaian && hasEvidence && r.progres !== null
+    const incompleteReason = complete
+      ? ''
+      : [
+          !hasEvidence
+            ? 'Link Bukti Dukung belum diisi di KiPApp.'
+            : !hasCapaian && 'Capaian SKP belum diisi di KiPApp.',
+          r.progres === null && 'Progres belum diisi di KiPApp.',
+          !r.skp && 'Kegiatan belum dimasukkan ke capaian SKP di KiPApp.',
+        ]
+          .filter(Boolean)
+          .join(' ')
     // ID pengganti harus dikonfirmasi satu per satu, bukan sasaran Edit.
     if (missing) {
       row.reason = `ID ${linked} tidak ditemukan. `
       if (!complete || diff.length || !entry.event_id) {
-        row.reason += `Ada kegiatan serupa. Periksa di KiPApp sebelum melanjutkan.${diff.length ? ` Berbeda: ${diff.join(', ')}.` : ''}`
+        row.reason += `Ada kegiatan serupa. Periksa di KiPApp sebelum melanjutkan.${incompleteReason ? ` ${incompleteReason}` : ''}${diff.length ? ` Berbeda: ${diff.join(', ')}.` : ''}`
       } else {
         row.reason += `Semua isian cocok dengan ID ${r.remote_id}. Centang untuk menautkan ID baru tanpa mengirim ulang.`
         row.action = 'matched'
@@ -398,7 +410,7 @@ export async function compareKip(
       } else if (localChanged) {
         row.change = 'local'
         row.reason = 'Diubah di RapiBuol.'
-      } else row.reason = 'Sudah tersinkron'
+      } else if (complete) row.reason = 'Sudah tersinkron'
       if (row.change && diff.length) {
         const existing = remote.get(key)
         if (r.dikirim) row.reason += ' Sudah dikirim untuk penilaian.'
@@ -428,15 +440,15 @@ export async function compareKip(
             }
         }
       }
-    } else if (!complete)
-      row.reason = 'Capaian SKP, progres, atau bukti di KiPApp belum lengkap.'
-    else if (!diff.length) {
+    } else if (complete && !diff.length) {
       row.reason = linked
         ? 'Kedua sisi sudah sama. Perbarui status.'
         : 'Data cocok. Tautkan ID kegiatan KiPApp.'
       row.action = 'matched'
       row.identity = current ?? (await identity(r))
     }
+    if (incompleteReason)
+      row.reason += `${row.reason ? ' ' : ''}${incompleteReason}`
     if (diff.length)
       row.reason += `${row.reason ? ' ' : ''}Berbeda: ${diff.join(', ')}.`
   }

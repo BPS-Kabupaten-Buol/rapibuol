@@ -722,6 +722,11 @@ export function ActivitiesMutateDrawer({
                               placeholder='Uraikan hasil kegiatan, minimal 10 karakter untuk ekspor.'
                             />
                           </FormControl>
+                          {field.value === null && suggestion && (
+                            <FormDescription>
+                              Saran otomatis. Tekan Simpan agar tersimpan.
+                            </FormDescription>
+                          )}
                           <Button
                             type='button'
                             variant='link'

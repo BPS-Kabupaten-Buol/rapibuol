@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/auth-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   Select,
   SelectContent,
@@ -38,9 +39,15 @@ import {
   recapActivityState,
   recapGroups,
   recapReadiness,
+  recapUnassigned,
   type RecapGroup,
 } from './lib/recap'
-import { orderedPeriods, resolvePeriod, type SavedPlan } from './lib/rencana'
+import {
+  orderedPeriods,
+  periodLabel,
+  resolvePeriod,
+  type SavedPlan,
+} from './lib/rencana'
 
 const notReadyStyle = [
   'border-s-red-500 bg-red-50 dark:bg-red-950/30',
@@ -50,6 +57,7 @@ const notReadyStyle = [
 const recapStyle = {
   unfinished: ['Belum selesai', ...notReadyStyle],
   incomplete: ['Belum lengkap', ...notReadyStyle],
+  unassigned: ['Tanpa RK', ...notReadyStyle],
   ready: [
     'Lengkap · Siap disimpan',
     'border-s-blue-500 bg-blue-50 dark:bg-blue-950/30',
@@ -103,7 +111,7 @@ export function KipRecap() {
         <div>
           <h2 className='text-2xl font-bold tracking-tight'>Rekap KiPApp</h2>
           <p className='mt-1 text-sm text-muted-foreground'>
-            Aktivitas utama yang sudah memiliki RK, termasuk yang belum lengkap.
+            Periksa aktivitas sebelum sinkronisasi, termasuk aktivitas tanpa RK.
           </p>
         </div>
         {activities.isError || plans.isError ? (
@@ -121,7 +129,7 @@ export function KipRecap() {
           </div>
         ) : !activities.data || !plans.data ? (
           <p role='status'>Memuat rekap…</p>
-        ) : plans.data.length && userId ? (
+        ) : userId ? (
           <RecapList
             key={userId}
             userId={userId}
@@ -134,7 +142,7 @@ export function KipRecap() {
             role='status'
             className='rounded-xl border p-6 text-center text-sm'
           >
-            Belum ada aktivitas dengan RK. Tetapkan RK di menu Aktivitas.
+            Masuk untuk melihat rekap aktivitas.
           </p>
         )}
       </Main>
@@ -165,6 +173,16 @@ function RecapList({
   const selected = options.find(({ plan }) => plan.id === rk)
   const shown = selected ? [selected] : options
   const rows = shown.flatMap((group) => group.rows)
+  const unassigned = selected
+    ? []
+    : recapUnassigned(
+        all,
+        userId,
+        plans.find((plan) => periodLabel(plan) === activePeriod)
+      )
+  const sections = unassigned.length
+    ? [...shown, { plan: null, period: '', rows: unassigned }]
+    : shown
   const sync = useKipSync(rows)
   const ready =
     sync.isLoading || sync.isError
@@ -217,91 +235,116 @@ function RecapList({
       </div>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <strong role='status' className='text-sm'>
-          {rows.length} aktivitas · {shown.length} RK
+          {rows.length + unassigned.length} aktivitas · {shown.length} RK
         </strong>
       </div>
-      {rows.length ? (
+      {rows.length > 0 && (
         <SyncSummary
           key={selected?.plan.id ?? activePeriod}
           activities={rows}
           all={all}
         />
-      ) : (
-        <p role='status' className='rounded-xl border p-6 text-center'>
-          Belum ada aktivitas dengan RK pada pilihan ini. Pilih periode lain
-          atau tetapkan RK di halaman Aktivitas.
-        </p>
       )}
-      {shown.map(({ plan, period, rows }) => (
-        <section
-          key={plan.id}
-          className='rounded-xl border bg-card text-sm wrap-anywhere'
+      {!sections.length && (
+        <Card role='status' className='p-6 text-center'>
+          Belum ada aktivitas pada pilihan ini. Coba pilih periode lain.
+        </Card>
+      )}
+      {sections.map(({ plan, period, rows }) => (
+        <Card
+          key={plan?.id ?? 'unassigned'}
+          className='gap-0 overflow-hidden py-0 text-sm wrap-anywhere shadow-none'
         >
-          <div className='space-y-1 rounded-t-xl bg-muted/50 p-4'>
-            <p className='text-xs text-muted-foreground'>{period}</p>
+          <CardHeader className='bg-muted/50 p-4'>
+            {period && (
+              <p className='text-xs text-muted-foreground'>{period}</p>
+            )}
             <h3 className='font-semibold'>
-              RK #{plan.kip_rk_id} · {plan.nama}
+              {plan ? `RK #${plan.kip_rk_id} · ${plan.nama}` : 'Tanpa RK'}
             </h3>
-            <p>
-              {rows.length} aktivitas · {rows.filter((a) => a.is_done).length}{' '}
-              selesai
-            </p>
-          </div>
-          <ul className='divide-y'>
-            {rows.map((row) => {
-              const status = sync.statuses.get(row.id)
-              const state = recapActivityState(
-                ready ? status : undefined,
-                ready?.has(row.id) ?? false,
-                row.is_done
-              )
-              const [label, rowStyle, badgeStyle] = recapStyle[state]
-              const progress =
-                row.kip_progres ??
-                getActivityAchievement(row.volume, row.realization)
-              return (
-                <li key={row.id} className={cn('border-s-4', rowStyle)}>
-                  <button
-                    type='button'
-                    aria-haspopup='dialog'
-                    className='grid min-h-11 w-full cursor-pointer gap-2 p-4 text-start hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:gap-4'
-                    onClick={(event) =>
-                      setSelection({
-                        activity: row,
-                        trigger: event.currentTarget,
-                      })
-                    }
-                  >
-                    <span className='text-muted-foreground'>
-                      {formatReportDate(row.date, row.end_date)}
-                    </span>
-                    <span className='space-y-1'>
-                      <span className='flex items-start gap-2 font-semibold'>
-                        {row.description}
-                        <Pencil
-                          aria-hidden
-                          className='mt-0.5 size-4 shrink-0 text-muted-foreground'
-                        />
+            {plan ? (
+              <p>
+                {rows.length} aktivitas · {rows.filter((a) => a.is_done).length}{' '}
+                selesai
+              </p>
+            ) : (
+              <p>
+                {rows.length} aktivitas belum memiliki RK. Pilih aktivitas untuk
+                menetapkan RK sebelum sinkronisasi.
+              </p>
+            )}
+          </CardHeader>
+          <CardContent className='px-0'>
+            <ul className='divide-y'>
+              {rows.map((row) => {
+                const status = sync.statuses.get(row.id)
+                const state = plan
+                  ? recapActivityState(
+                      ready ? status : undefined,
+                      ready?.has(row.id) ?? false,
+                      row.is_done
+                    )
+                  : 'unassigned'
+                const [label, rowStyle, badgeStyle] = recapStyle[state]
+                const capaian = plan && row.kip_capaian?.trim()
+                return (
+                  <li key={row.id} className={cn('border-s-4', rowStyle)}>
+                    <Button
+                      type='button'
+                      variant='ghost'
+                      aria-haspopup='dialog'
+                      className='grid h-auto min-h-11 w-full cursor-pointer grid-cols-1 justify-stretch gap-2 rounded-none p-4 text-start font-normal whitespace-normal hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:gap-4'
+                      onClick={(event) =>
+                        setSelection({
+                          activity: row,
+                          trigger: event.currentTarget,
+                        })
+                      }
+                    >
+                      <span className='text-muted-foreground'>
+                        {formatReportDate(row.date, row.end_date)}
                       </span>
-                      <span className='block text-muted-foreground'>
-                        Capaian SKP: {row.kip_capaian?.trim() || 'Belum diisi'}
+                      <span className='space-y-1'>
+                        <span className='flex items-start gap-2 font-semibold'>
+                          {row.description}
+                          <Pencil
+                            aria-hidden
+                            className='mt-0.5 size-4 shrink-0 text-muted-foreground'
+                          />
+                        </span>
+                        {capaian && (
+                          <span className='block text-muted-foreground'>
+                            Capaian SKP: {capaian}
+                          </span>
+                        )}
                       </span>
-                    </span>
-                    <span className='flex flex-wrap items-center gap-2 sm:flex-col sm:items-end'>
-                      <Badge
-                        variant='outline'
-                        className={cn('whitespace-normal', badgeStyle)}
-                      >
-                        {sync.isLoading ? 'Memuat status…' : label}
-                      </Badge>
-                      <span>Progres: {formatAchievement(progress)}</span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+                      <span className='flex flex-wrap items-center gap-2 sm:flex-col sm:items-end'>
+                        <Badge
+                          variant='outline'
+                          className={cn('whitespace-normal', badgeStyle)}
+                        >
+                          {plan && sync.isLoading ? 'Memuat status…' : label}
+                        </Badge>
+                        {plan && (
+                          <span>
+                            Progres:{' '}
+                            {formatAchievement(
+                              row.kip_progres ??
+                                getActivityAchievement(
+                                  row.volume,
+                                  row.realization
+                                )
+                            )}
+                          </span>
+                        )}
+                      </span>
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          </CardContent>
+        </Card>
       ))}
       <KipActivityEdit
         selection={selection}

@@ -303,6 +303,24 @@ async function compare(
   ).rows[0]
 }
 
+test('pencocokan menyebut hanya kolom yang belum diisi di KiPApp', async () => {
+  const missingEvidence = { ...remote, dataDukung: '' }
+  const row = await compare([missingEvidence])
+  assert.equal(row.action, undefined)
+  assert.match(row.reason, /Link Bukti Dukung belum diisi di KiPApp/)
+  assert.doesNotMatch(row.reason, /Capaian SKP|Progres/)
+  const bothMissing = await compare([{ ...missingEvidence, capaian: '' }])
+  assert.match(bothMissing.reason, /Link Bukti Dukung belum diisi di KiPApp/)
+  assert.doesNotMatch(bothMissing.reason, /Capaian SKP belum diisi/)
+  const entry = { ...legacy, ...(await compare([remote])).identity }
+  const linked = await compare([missingEvidence], entry)
+  assert.match(linked.reason, /Link Bukti Dukung belum diisi di KiPApp/)
+  assert.doesNotMatch(linked.reason, /Capaian SKP|Progres/)
+  const missingNarrative = await compare([{ ...remote, capaian: ' ' }])
+  assert.match(missingNarrative.reason, /Capaian SKP belum diisi di KiPApp/)
+  assert.doesNotMatch(missingNarrative.reason, /Link Bukti Dukung|Progres/)
+})
+
 test('rekonsiliasi hanya satu lawan satu, lintas akun dan periode ditolak', async () => {
   assert.equal((await compare([remote])).action, 'matched')
   await assert.rejects(compare([remote, remote]), /ganda/)
@@ -851,6 +869,34 @@ test('exports source ID, narrative and actual progress without private metadata'
     0
   )
 })
+test('pratinjau membedakan kolom kosong, teks pendek, dan tautan tidak valid', () => {
+  for (const [patch, reason] of [
+    [{ link_bukti_dukung: null }, 'Link Bukti Dukung belum diisi'],
+    [
+      { link_bukti_dukung: 'bukan-url' },
+      'Link Bukti Dukung harus berupa URL HTTP atau HTTPS',
+    ],
+    [{ kip_capaian: '  ' }, 'Capaian SKP belum diisi'],
+    [{ kip_capaian: '9 kolom' }, 'Capaian SKP kurang dari 10 karakter'],
+    [
+      { kip_capaian: '9 kolom', link_bukti_dukung: null },
+      'Link Bukti Dukung belum diisi',
+    ],
+    [
+      { kip_capaian: null, link_bukti_dukung: null },
+      'Link Bukti Dukung belum diisi',
+    ],
+    [
+      { kip_capaian: null, link_bukti_dukung: 'bukan-url' },
+      'Link Bukti Dukung harus berupa URL HTTP atau HTTPS',
+    ],
+  ] as const) {
+    const preview = previewKip([{ ...activity, ...patch }], [saved], 'owner')
+    assert.equal(preview.data, null)
+    assert.deepEqual(preview.errors, [`#12 · Menyusun tabel: ${reason}.`])
+  }
+})
+
 test('blocks the whole download on invalid, duplicate, foreign or out-of-period rows', () => {
   for (const change of [
     { id: 12 },

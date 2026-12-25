@@ -31,6 +31,22 @@ export function recapActivityState(
   return ready ? 'ready' : 'incomplete'
 }
 
+export function recapUnassigned(
+  activities: Activity[],
+  userId: string,
+  period?: Pick<SavedPlan, 'mulai' | 'selesai'>
+) {
+  return activities.filter(
+    (row) =>
+      row.user_id === userId &&
+      row.parent_id == null &&
+      !row.kip_rk_id &&
+      (!period ||
+        (row.date <= period.selesai &&
+          (row.end_date ?? row.date) >= period.mulai))
+  )
+}
+
 export function recapGroups(
   activities: Activity[],
   plans: SavedPlan[],

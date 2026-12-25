@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Activity } from '../../activities/data/schema.ts'
-import { recapGroups, recapReadiness, recapActivityState } from './recap.ts'
+import {
+  recapGroups,
+  recapReadiness,
+  recapActivityState,
+  recapUnassigned,
+} from './recap.ts'
 import { orderedPeriods, resolvePeriod, type SavedPlan } from './rencana.ts'
 import type { SyncStatus } from './sync.ts'
 
@@ -60,6 +65,24 @@ test('Rekap memisahkan periode RK dan menyertakan aktivitas utama sendiri meski 
       ['2026 · Triwulan I', [1, 7]],
       ['2026 · Triwulan II', [2]],
     ]
+  )
+
+  const withoutRk = { ...row, kip_rk_id: null }
+  const candidates = [
+    row,
+    { ...withoutRk, id: 8 },
+    { ...withoutRk, id: 9, date: '2025-12-31', end_date: '2026-01-02' },
+    { ...withoutRk, id: 10, date: '2026-04-01' },
+    { ...withoutRk, id: 11, parent_id: 1 },
+    { ...withoutRk, id: 12, user_id: 'other' },
+  ]
+  assert.deepEqual(
+    recapUnassigned(candidates, plan.user_id, plan).map((a) => a.id),
+    [8, 9]
+  )
+  assert.deepEqual(
+    recapUnassigned(candidates, plan.user_id).map((a) => a.id),
+    [8, 9, 10]
   )
 })
 

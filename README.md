@@ -32,7 +32,7 @@ Untuk aplikasi RapiBuol yang terpasang di laptop, aktifkan ekstensi v1.12.0 atau
 
 Di **Aktivitas**, nama RK ditonjolkan di tampilan kartu dan tabel. Urutkan menurut tanggal atau nama, atau seret kartu untuk menyimpan urutan manual per akun di perangkat ini. Buka detail untuk melihat properti yang sudah terisi di bawah tombol **Duplikat**.
 
-**RK KiPApp** dan **Rekap KiPApp** membuka periode SKP terbaru. Pilihan **Semua periode** tetap tersedia. Di Rekap, klik aktivitas untuk langsung mengeditnya. Label merah berarti **Belum selesai** atau **Belum lengkap**, biru **Lengkap · Siap disimpan**, dan hijau **Sudah tersinkron**. Aktivitas yang berubah atau belum terverifikasi ditandai **Perlu diperiksa**.
+**RK KiPApp** dan **Rekap KiPApp** membuka periode SKP terbaru. Pilihan **Semua periode** tetap tersedia. Di Rekap, klik aktivitas untuk langsung mengeditnya. Bagian **Tanpa RK** menampilkan aktivitas pada periode pilihan yang belum dapat disinkronkan. Label merah berarti **Tanpa RK**, **Belum selesai**, atau **Belum lengkap**, biru **Lengkap · Siap disimpan**, dan hijau **Sudah tersinkron**. Aktivitas yang berubah atau belum terverifikasi ditandai **Perlu diperiksa**.
 
 **Laporan** menampilkan kartu kegiatan, termasuk aktivitas tanpa RK, dan dibuka pada triwulan berjalan. Tampilan cetak dan unduhan tetap menggunakan format laporan.
 

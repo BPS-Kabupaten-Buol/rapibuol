@@ -93,14 +93,15 @@ export function prepareKip(
     const dataDukung = a.link_bukti_dukung?.trim() ?? ''
     if (kegiatan.replace(/\s+/g, ' ').length < 10)
       issues.push('deskripsi minimal 10 karakter')
-    if (capaian.replace(/\s+/g, ' ').length < 10)
-      issues.push('capaian SKP wajib, minimal 10 karakter')
-    if (!dataDukung) issues.push('Data Dukung wajib diisi')
+    if (!dataDukung) issues.push('Link Bukti Dukung belum diisi')
     else if (
       !/^https?:\/\//i.test(dataDukung) ||
       !url.safeParse(dataDukung).success
     )
-      issues.push('periksa URL bukti dukung')
+      issues.push('Link Bukti Dukung harus berupa URL HTTP atau HTTPS')
+    else if (!capaian) issues.push('Capaian SKP belum diisi')
+    else if (capaian.replace(/\s+/g, ' ').length < 10)
+      issues.push('Capaian SKP kurang dari 10 karakter')
     const progres =
       a.kip_progres ?? getActivityAchievement(a.volume, a.realization)
     if (
