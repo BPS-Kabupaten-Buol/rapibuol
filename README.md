@@ -32,9 +32,9 @@ Untuk aplikasi RapiBuol yang terpasang di laptop, aktifkan ekstensi v1.12.0 atau
 
 Di **Aktivitas**, kartu menampilkan RK. Urutkan menurut tanggal atau nama, atau seret kartu untuk menyimpan urutan manual per akun di perangkat ini. Buka detail untuk melihat properti yang sudah terisi di bawah tombol **Duplikat**.
 
-**Rekap KiPApp** mengelompokkan aktivitas utama yang sudah memiliki RK. Pilih satu periode SKP atau cari RK untuk mengekspor dan menyinkronkan. **Laporan** tetap mencakup aktivitas tanpa RK dan dibuka pada triwulan berjalan.
+**Rekap KiPApp** mengelompokkan aktivitas utama yang sudah memiliki RK. Filter periode dan RK bersifat opsional; panduan sinkronisasi meminta periode jika ada beberapa pilihan. **Laporan** tetap mencakup aktivitas tanpa RK dan dibuka pada triwulan berjalan.
 
-Di **Laporan → Cocokkan dengan KiPApp**, pilih periode SKP dan ambil daftar Pelaksanaan. Untuk riwayat lama tanpa ID, periksa dan tandai pasangan unik dengan RK, tanggal, jam, kegiatan, progres, capaian dan bukti yang sesuai. RapiBuol menyimpan ID kegiatan dan sidik data, bukan salinan tautan bukti di riwayat. Pencocokan berikutnya menggunakan ID tersebut dan membedakan perubahan di RapiBuol, di KiPApp, atau konflik di kedua sisi. Hasil perbandingan berlaku saat daftar diambil, bukan pemantauan langsung. Tidak ada kegiatan yang ditimpa di KiPApp.
+Di **Laporan → Pilihan lainnya → Cocokkan dengan KiPApp**, pilih periode SKP dan ambil daftar Pelaksanaan. Untuk riwayat lama tanpa ID, periksa dan tandai pasangan unik dengan RK, tanggal, jam, kegiatan, progres, capaian dan bukti yang sesuai. RapiBuol menyimpan ID kegiatan dan sidik data, bukan salinan tautan bukti di riwayat. Pencocokan berikutnya menggunakan ID tersebut dan membedakan perubahan di RapiBuol, di KiPApp, atau konflik di kedua sisi. Hasil perbandingan berlaku saat daftar diambil, bukan pemantauan langsung. Tidak ada kegiatan yang ditimpa di KiPApp.
 
 Untuk mengubah kegiatan tertaut, pilih **Tinjau perubahan** setelah pencocokan. Bandingkan nilai KiPApp dengan nilai RapiBuol, pilih kegiatan, lalu konfirmasi **Perbarui**. Perubahan manual di KiPApp memerlukan persetujuan tambahan untuk ditimpa. Kegiatan terkunci, sudah dikirim, atau tanpa ID tidak dapat dipilih. Jika antrean berhenti, ambil ulang daftar dan periksa riwayat sebelum mencoba lagi. Kegiatan yang sudah berhasil disimpan tidak dibatalkan.
 
@@ -48,18 +48,16 @@ Jika kegiatan dihapus di KiPApp, ambil ulang daftar lewat **Cocokkan dengan KiPA
    dukung (HTTP/HTTPS). Periksa saran capaian dan progres awal 100% pada formulir.
    Edit sesuai hasil sebenarnya atau pilih **Buat ulang capaian**. Kosongkan
    progres untuk memakai persentase realisasi terhadap target jika valid.
-3. Di **Laporan**, pilih bulan atau triwulan dan tahun, lalu klik **KiPApp**
-   untuk melihat pratinjau. **Sinkronkan yang siap** melewati kegiatan yang belum lengkap dan menampilkan alasannya. Pilih satu periode SKP per antrean. Untuk memilih sendiri, gunakan **Aktivitas → Pilih**,
-   centang aktivitas, lalu klik **Ekspor aktivitas → KiPApp** di bilah bawah.
-   Semua kegiatan harus berada dalam satu periode SKP. Hanya aktivitas yang belum tersinkron atau gagal sebelum Save yang bisa dikirim. Aktivitas yang berubah setelah sinkron tidak dibuat ulang. Dengan ekstensi v1.10 atau
-   lebih baru, pilih **Simpan ke KiPApp**. Periksa akun, periode, dan jumlah kegiatan
-   sebelum konfirmasi. Biarkan kedua tab terbuka sampai selesai. Mulai v1.13.0,
-   KiPApp memilih periode dan menjalankan Save di latar belakang tanpa memindahkan
-   fokus dari RapiBuol. Jika diminta login SSO, masuk lalu ulangi
-   dari RapiBuol. Jika antrean berhenti, periksa kegiatan yang sudah tersimpan
-   sebelum memilih sisanya. Pengiriman untuk penilaian tetap manual.
+3. Di **Rekap KiPApp** atau **Laporan**, pilih **Mulai sinkronisasi**. Pilih satu
+   periode jika diminta, periksa aktivitas yang akan disimpan dan lengkapi yang
+   dilewati bila perlu. Panduan membantu memasang ekstensi atau masuk ke KiPApp
+   jika koneksi belum siap. Periksa akun dan jumlah aktivitas, lalu simpan.
+   Biarkan jendela RapiBuol terbuka sampai selesai. Jika hasil belum pasti,
+   pilih **Periksa di KiPApp** sebelum mencoba lagi. Aktivitas yang disimpan
+   tidak dikirim untuk penilaian. Untuk memilih aktivitas sendiri, gunakan
+   **Aktivitas → Pilih → Ekspor aktivitas → KiPApp**.
 
-   Sebagai alternatif, unduh
+   Di **Pilihan lainnya → Ekspor berkas KiPApp**, unduh
    CSV untuk Excel atau JSON untuk dipakai langsung. Keduanya dapat dibaca
    melalui **Impor RapiBuol** di KiPApp. Untuk CSV, gunakan UTF-8, pemisah
    titik koma atau koma, tanggal `YYYY-MM-DD`, dan jam `HH:mm`. Jangan ubah

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Download } from 'lucide-react'
 import { useAuth } from '@/context/auth-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,7 +26,6 @@ import {
 import { formatReportDate } from '@/features/reports/lib/report-period'
 import { usePlans } from './api/rencana'
 import { useKipSync } from './api/sync'
-import { ExportKip } from './components/export-kip'
 import { PlanPicker } from './components/plan-picker'
 import { SyncSummary } from './components/sync-summary'
 import { recapGroups, type RecapGroup } from './lib/recap'
@@ -100,7 +98,6 @@ export function KipRecap() {
 function RecapList({ groups, all }: { groups: RecapGroup[]; all: Activity[] }) {
   const [period, setPeriod] = useState('all')
   const [rk, setRk] = useState('')
-  const [showExport, setShowExport] = useState(false)
   const periods = new Set(groups.map((group) => group.period))
   const activePeriod = periods.has(period) ? period : 'all'
   const options =
@@ -111,7 +108,6 @@ function RecapList({ groups, all }: { groups: RecapGroup[]; all: Activity[] }) {
   const shown = selected ? [selected] : options
   const rows = shown.flatMap((group) => group.rows)
   const sync = useKipSync(rows)
-  const mixed = !selected && activePeriod === 'all' && periods.size > 1
 
   return (
     <>
@@ -161,31 +157,12 @@ function RecapList({ groups, all }: { groups: RecapGroup[]; all: Activity[] }) {
         <strong role='status' className='text-sm'>
           {rows.length} aktivitas · {shown.length} RK
         </strong>
-        <Button onClick={() => setShowExport(true)} disabled={mixed}>
-          <Download /> Ekspor KiPApp
-        </Button>
       </div>
-      {mixed ? (
-        <p className='text-sm text-muted-foreground'>
-          Pilih satu periode SKP atau satu RK untuk ekspor dan sinkronisasi.
-        </p>
-      ) : (
-        <>
-          <SyncSummary
-            key={selected?.plan.id ?? activePeriod}
-            activities={rows}
-            all={all}
-            openExport={() => setShowExport(true)}
-          />
-          {showExport && (
-            <ExportKip
-              activities={rows}
-              reportLabel={shown[0].period}
-              close={() => setShowExport(false)}
-            />
-          )}
-        </>
-      )}
+      <SyncSummary
+        key={selected?.plan.id ?? activePeriod}
+        activities={rows}
+        all={all}
+      />
       {shown.map(({ plan, period, rows }) => (
         <section
           key={plan.id}

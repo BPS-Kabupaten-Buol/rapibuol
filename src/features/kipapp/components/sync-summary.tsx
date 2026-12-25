@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type MouseEvent } from 'react'
 import { History, ListChecks, Upload } from 'lucide-react'
 import { useAuth } from '@/context/auth-provider'
 import { Button } from '@/components/ui/button'
@@ -7,19 +7,29 @@ import { usePlans } from '../api/rencana'
 import { useKipSync } from '../api/sync'
 import { prepareKip } from '../lib/export'
 import { canSend, syncLabels } from '../lib/sync'
+import { ExportKip } from './export-kip'
 import { KipHistory } from './kip-history'
 import { ReconcileKip } from './reconcile-kip'
 
 export function SyncSummary({
   activities,
   all,
-  openExport,
 }: {
   activities: Activity[]
   all: Activity[]
-  openExport: () => void
 }) {
-  const [dialog, setDialog] = useState<'history' | 'compare'>()
+  const [dialog, setDialog] = useState<
+    'history' | 'compare' | 'sync' | 'export'
+  >()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  function openDialog(
+    event: MouseEvent<HTMLButtonElement>,
+    next: NonNullable<typeof dialog>
+  ) {
+    trigger.current = event.currentTarget
+    setDialog(next)
+  }
   const { statuses, isError, isLoading, refetch } = useKipSync(activities)
   const userId = useAuth().user?.id
   const plans = usePlans(true)
@@ -32,14 +42,23 @@ export function SyncSummary({
   for (const value of statuses.values()) counts[value]++
   const remaining = counts.pending + counts.failed
   const ready = remaining - (queue?.errors.length ?? 0)
-  const close = () => setDialog(undefined)
+  function close() {
+    setDialog(undefined)
+    requestAnimationFrame(() => {
+      if (trigger.current?.isConnected) trigger.current.focus()
+      else heading.current?.focus()
+    })
+  }
   return (
     <section
       aria-label='Sinkronisasi KiPApp'
-      className='no-print space-y-3 rounded-xl border bg-card p-4 text-sm'
+      lang='id'
+      className='no-print space-y-4 rounded-xl border bg-card p-4 text-base'
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
-        <h3 className='font-semibold'>Sinkronisasi KiPApp</h3>
+        <h3 ref={heading} tabIndex={-1} className='text-lg font-semibold'>
+          Sinkronisasi KiPApp
+        </h3>
         {!isLoading && !isError && (
           <strong className='tabular-nums'>
             {counts.synced} dari {activities.length} tersinkron
@@ -48,8 +67,12 @@ export function SyncSummary({
       </div>
       {isError ? (
         <p role='alert'>
-          Status tidak tersedia. Periksa koneksi dan migrasi sinkronisasi.{' '}
-          <Button size='sm' variant='outline' onClick={() => void refetch()}>
+          Status belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.{' '}
+          <Button
+            className='min-h-11'
+            variant='outline'
+            onClick={() => void refetch()}
+          >
             Muat ulang
           </Button>
         </p>
@@ -63,28 +86,18 @@ export function SyncSummary({
             value={counts.synced}
             max={activities.length}
           />
-          <div className='flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground'>
-            {Object.entries(syncLabels).map(([key, label]) => (
-              <span key={key}>
-                <b className='text-foreground'>
-                  {counts[key as keyof typeof counts]}
-                </b>{' '}
-                {label}
-              </span>
-            ))}
-          </div>
           {(counts.changed > 0 || counts.uncertain > 0) && (
             <p>
-              Aktivitas yang diubah atau perlu diperiksa tidak dikirim ulang.
-              Cocokkan dengan daftar KiPApp terlebih dahulu.
+              {counts.changed + counts.uncertain} aktivitas perlu diperiksa.
+              RapiBuol tidak akan menyimpannya ulang.
             </p>
           )}
           {remaining > 0 &&
             (plans.isError ? (
               <p role='alert'>
-                RK gagal dimuat.{' '}
+                Rencana Kinerja belum bisa dimuat.{' '}
                 <Button
-                  size='sm'
+                  className='min-h-11'
                   variant='outline'
                   onClick={() => void plans.refetch()}
                 >
@@ -96,15 +109,17 @@ export function SyncSummary({
             ) : (
               <>
                 <p>
-                  <strong>{ready} aktivitas siap</strong> dari {remaining} yang
-                  belum tersinkron atau gagal.{' '}
-                  {queue.groups.size > 1 &&
-                    'Pilih satu periode SKP di pratinjau.'}
+                  <strong className='text-lg'>
+                    {ready} aktivitas siap disimpan
+                  </strong>
+                  .
+                  {queue.errors.length > 0 &&
+                    ` ${queue.errors.length} belum bisa disimpan.`}
                 </p>
                 {queue.errors.length > 0 && (
                   <details>
-                    <summary className='cursor-pointer font-medium'>
-                      {queue.errors.length} dilewati · Lihat alasannya
+                    <summary className='min-h-11 cursor-pointer py-2 font-medium'>
+                      Lihat yang perlu diperbaiki
                     </summary>
                     <ul className='mt-2 max-h-48 space-y-1 overflow-auto wrap-anywhere text-muted-foreground'>
                       {queue.errors.map((error) => (
@@ -115,32 +130,71 @@ export function SyncSummary({
                 )}
               </>
             ))}
-          <div className='flex flex-wrap gap-2'>
+          {queue && !plans.isError && ready > 0 ? (
             <Button
-              size='sm'
-              variant='outline'
-              onClick={() => setDialog('history')}
+              className='min-h-11 w-full text-base sm:w-auto'
+              onClick={(event) => openDialog(event, 'sync')}
             >
-              <History /> Riwayat
+              <Upload aria-hidden /> Mulai sinkronisasi
             </Button>
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={() => setDialog('compare')}
-            >
-              <ListChecks /> Cocokkan dengan KiPApp
-            </Button>
-            {queue && !plans.isError && ready > 0 && (
+          ) : (
+            (counts.changed > 0 || counts.uncertain > 0) && (
               <Button
-                size='sm'
-                className='w-full sm:ms-auto sm:w-auto'
-                onClick={openExport}
+                className='min-h-11 w-full text-base sm:w-auto'
+                onClick={(event) => openDialog(event, 'compare')}
               >
-                <Upload /> Sinkronkan yang siap ({ready})
+                <ListChecks aria-hidden /> Periksa di KiPApp
               </Button>
-            )}
-          </div>
+            )
+          )}
         </>
+      )}
+      {!isLoading && (
+        <details className='border-t pt-2'>
+          <summary className='min-h-11 cursor-pointer py-2 font-medium'>
+            Pilihan lainnya
+          </summary>
+          <div className='flex flex-wrap gap-2 text-sm'>
+            {!isError &&
+              Object.entries(syncLabels).map(([key, label]) => (
+                <span key={key}>
+                  {counts[key as keyof typeof counts]} {label}
+                </span>
+              ))}
+          </div>
+          <div className='mt-3 flex flex-wrap gap-2'>
+            <Button
+              className='min-h-11'
+              variant='outline'
+              onClick={(event) => openDialog(event, 'history')}
+            >
+              <History aria-hidden /> Riwayat
+            </Button>
+            <Button
+              className='min-h-11'
+              variant='outline'
+              onClick={(event) => openDialog(event, 'compare')}
+            >
+              <ListChecks aria-hidden /> Cocokkan dengan KiPApp
+            </Button>
+            <Button
+              className='min-h-11'
+              variant='outline'
+              onClick={(event) => openDialog(event, 'export')}
+            >
+              Ekspor berkas KiPApp
+            </Button>
+          </div>
+        </details>
+      )}
+      {(dialog === 'sync' || dialog === 'export') && (
+        <ExportKip
+          activities={activities}
+          guided
+          close={close}
+          fileOnly={dialog === 'export'}
+          onReview={() => setDialog('compare')}
+        />
       )}
       {dialog === 'history' && (
         <KipHistory activities={activities} close={close} />

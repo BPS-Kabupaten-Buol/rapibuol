@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
+import { Link } from '@tanstack/react-router'
 import { CloudDownload, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,16 +29,21 @@ type SourceProps = { disabled: boolean } & (
   | {
       source: 'session'
       onPreview?: never
-      onDetected: (detected: boolean) => void
+      onDetected?: (detected: boolean) => void
+      setup?: {
+        initial?: 'login' | 'missing'
+        onConnected: () => void
+      }
     }
 )
 
 export function KipConnection(props: SourceProps) {
   const { source, disabled, onPreview } = props
   const sessionOnly = source === 'session'
+  const setup = sessionOnly ? props.setup : undefined
   const [status, setStatus] = useState<
-    keyof typeof messages | 'checking' | 'connected'
-  >()
+    keyof typeof messages | 'checking' | 'connected' | undefined
+  >(setup?.initial)
   const [list, setList] = useState<z.infer<typeof choices>>()
   const [period, setPeriod] = useState('')
   const request = useRef<AbortController | null>(null)
@@ -57,14 +63,15 @@ export function KipConnection(props: SourceProps) {
     function finish(state?: keyof typeof messages | 'connected') {
       controller.abort()
       if (props.source === 'session' && state === 'missing')
-        props.onDetected(false)
+        props.onDetected?.(false)
       setStatus(state)
+      if (state === 'connected') setup?.onConnected()
     }
     function receive(event: Event) {
       if (!(event instanceof CustomEvent)) return
       const data = event.detail
       if (data === 'checking') {
-        if (props.source === 'session') props.onDetected(true)
+        if (props.source === 'session') props.onDetected?.(true)
         window.clearTimeout(timer)
         timer = window.setTimeout(() => finish('unavailable'), 50000)
         return
@@ -143,7 +150,45 @@ export function KipConnection(props: SourceProps) {
 
   return (
     <>
-      <div className='space-y-3 rounded-md border bg-muted/30 p-3 text-sm'>
+      <div
+        className={`space-y-3 rounded-md border bg-muted/30 p-3 ${setup ? 'text-base' : 'text-sm'}`}
+      >
+        {setup && (
+          <p role='status'>
+            {status === 'missing'
+              ? 'Ekstensi belum ditemukan. Pasang atau aktifkan di Chrome, Edge, atau Brave pada laptop, lalu muat ulang RapiBuol dan buka kembali panduan ini.'
+              : status === 'login'
+                ? 'Masuk dengan akun BPS di tab baru. Setelah itu kembali ke RapiBuol dan pilih Periksa koneksi lagi.'
+                : status === 'checking'
+                  ? 'Sedang memeriksa koneksi KiPApp…'
+                  : status
+                    ? 'Belum bisa terhubung ke KiPApp. Tunggu sebentar, lalu periksa lagi.'
+                    : 'Periksa apakah browser ini sudah siap terhubung ke KiPApp. Belum ada aktivitas yang disimpan.'}
+          </p>
+        )}
+        {setup && status === 'missing' && (
+          <Button asChild className='min-h-11 w-full text-base'>
+            <Link
+              to='/help-center'
+              search={{ topik: 'ekstensi-kipapp' }}
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              Buka panduan pemasangan
+            </Link>
+          </Button>
+        )}
+        {setup && status === 'login' && (
+          <Button asChild className='min-h-11 w-full text-base'>
+            <a
+              href='https://kipapp.bps.go.id/'
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              Masuk ke KiPApp
+            </a>
+          </Button>
+        )}
         {list && (
           <div className='grid grid-cols-[auto_minmax(0,1fr)] gap-2'>
             <label className='grid gap-1'>
@@ -192,8 +237,17 @@ export function KipConnection(props: SourceProps) {
         )}
         <Button
           type='button'
-          size='sm'
-          variant='outline'
+          size={setup ? 'default' : 'sm'}
+          className={
+            setup
+              ? 'h-auto min-h-11 w-full py-2 text-base whitespace-normal'
+              : undefined
+          }
+          variant={
+            setup && status !== 'missing' && status !== 'login'
+              ? 'default'
+              : 'outline'
+          }
           data-kip-source={sessionOnly ? undefined : source}
           data-kip-year={list?.year}
           disabled={busy}
@@ -202,7 +256,18 @@ export function KipConnection(props: SourceProps) {
             fetchFromKip(e.currentTarget)
           }}
         >
-          {list ? 'Muat ulang periode' : 'Cek koneksi KiPApp'}
+          {setup && status === 'checking' ? (
+            <>
+              <LoaderCircle aria-hidden className='motion-safe:animate-spin' />{' '}
+              Memeriksa koneksi…
+            </>
+          ) : list ? (
+            'Muat ulang periode'
+          ) : setup && status ? (
+            'Periksa koneksi lagi'
+          ) : (
+            'Cek koneksi KiPApp'
+          )}
         </Button>
         {list && (
           <Button
@@ -221,25 +286,27 @@ export function KipConnection(props: SourceProps) {
             <CloudDownload /> Ambil dari KiPApp
           </Button>
         )}
-        <p role='status' className='text-muted-foreground'>
-          {status === 'checking' ? (
-            <>
-              <LoaderCircle className='mr-1 inline size-4 animate-spin' />
-              Membaca KiPApp di latar belakang…
-            </>
-          ) : status === 'connected' ? (
-            'Terhubung. Sesi KiPApp aktif.'
-          ) : status ? (
-            messages[status]
-          ) : sessionOnly ? (
-            'Belum diperiksa. Pengecekan membuka tab sementara tanpa mengambil kegiatan.'
-          ) : list ? (
-            'Periksa pratinjau sebelum menyimpan.'
-          ) : (
-            'Hubungkan untuk memilih periode dan mengambil data tanpa berkas.'
-          )}
-        </p>
-        {status === 'login' && (
+        {!setup && (
+          <p role='status' className='text-muted-foreground'>
+            {status === 'checking' ? (
+              <>
+                <LoaderCircle className='mr-1 inline size-4 animate-spin' />
+                Membaca KiPApp di latar belakang…
+              </>
+            ) : status === 'connected' ? (
+              'Terhubung. Sesi KiPApp aktif.'
+            ) : status ? (
+              messages[status]
+            ) : sessionOnly ? (
+              'Belum diperiksa. Pengecekan membuka tab sementara tanpa mengambil kegiatan.'
+            ) : list ? (
+              'Periksa pratinjau sebelum menyimpan.'
+            ) : (
+              'Hubungkan untuk memilih periode dan mengambil data tanpa berkas.'
+            )}
+          </p>
+        )}
+        {!setup && status === 'login' && (
           <a
             className='font-medium underline'
             href='https://kipapp.bps.go.id/'

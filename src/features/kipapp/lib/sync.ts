@@ -66,6 +66,14 @@ export function canSend(status?: SyncStatus) {
   return status === 'pending' || status === 'failed'
 }
 
+export function saveNeedsReview(outcome: Outcome) {
+  return (
+    outcome === 'duplicate' ||
+    outcome === 'unverified' ||
+    outcome === 'unavailable'
+  )
+}
+
 const identifier = z.string().regex(/^\d{1,32}$/)
 const time = z.iso.time({ precision: -1 }).nullable()
 const remoteRow = z

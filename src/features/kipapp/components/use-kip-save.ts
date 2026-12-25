@@ -5,6 +5,7 @@ import { recordSync, syncKey } from '../api/sync'
 import type { KipBatch } from '../lib/export'
 import {
   outcomes,
+  saveNeedsReview,
   savedIdentity,
   type Identity,
   type KipEdit,
@@ -23,6 +24,9 @@ const messages = {
   unavailable: 'Koneksi terputus. Periksa daftar KiPApp sebelum mencoba lagi.',
 }
 
+type SaveResult =
+  'missing' | 'login' | 'success' | 'review' | 'stopped' | 'retry'
+
 export function useKipSave(userId: string) {
   const cache = useQueryClient()
   const { installed, catalog, incompatible } = useExtension()
@@ -34,6 +38,7 @@ export function useKipSave(userId: string) {
         : ''
   const [batch, setBatch] = useState<KipBatch | null>(null)
   const [status, setStatus] = useState('')
+  const [result, setResult] = useState<SaveResult>()
   const [saving, setSaving] = useState(false)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [userId])
@@ -66,14 +71,19 @@ export function useKipSave(userId: string) {
     let count = 0,
       reserved = false
     let queue = Promise.resolve()
-    let timer = window.setTimeout(() => finish(messages.missing), 1800)
-    function finish(message: string, keep = false) {
+    let timer = window.setTimeout(
+      () => finish(messages.missing, 'missing'),
+      1800
+    )
+    function finish(message: string, result: SaveResult = 'retry') {
       controller.abort()
       request.current = null
       setSaving(false)
       setStatus(message)
-      if (!keep) setBatch(null)
-      if (keep) void cache.invalidateQueries({ queryKey: syncKey(userId) })
+      setResult(result)
+      if (result === 'success' || result === 'review' || result === 'stopped')
+        void cache.invalidateQueries({ queryKey: syncKey(userId) })
+      else setBatch(null)
     }
     async function record(outcome: Outcome, identity?: Identity) {
       await recordSync(userId, id, [
@@ -86,13 +96,27 @@ export function useKipSave(userId: string) {
       if (typeof value === 'string') {
         if (value === 'checking') {
           setStatus('Memeriksa sesi dan periode KiPApp…')
-        } else if (Object.prototype.hasOwnProperty.call(messages, value))
-          return finish(messages[value as keyof typeof messages])
-        else return
+        } else if (Object.prototype.hasOwnProperty.call(messages, value)) {
+          const message = messages[value as keyof typeof messages]
+          if (value === 'unavailable' || reserved || count > 0)
+            return finish(
+              `${count} dari ${rows.length} aktivitas terverifikasi. ${message}`,
+              'review'
+            )
+          return finish(
+            message,
+            value === 'login' || value === 'missing' ? value : 'retry'
+          )
+        } else return
       } else {
         if (!value || typeof value !== 'object') return
         if ('error' in value && typeof value.error === 'string')
-          return finish(value.error)
+          return reserved || count > 0
+            ? finish(
+                `${count} dari ${rows.length} aktivitas terverifikasi. ${messages.unavailable}`,
+                'review'
+              )
+            : finish(value.error)
         if (
           !('state' in value) ||
           !('saved' in value) ||
@@ -127,8 +151,10 @@ export function useKipSave(userId: string) {
           count++
           if (state === 'done')
             return finish(
-              `${count}/${rows.length} aktivitas terverifikasi. Belum dikirim untuk penilaian.`,
-              true
+              edits
+                ? `${count} aktivitas berhasil diperbarui di KiPApp.`
+                : `${count} aktivitas tersimpan di KiPApp. Belum dikirim untuk penilaian.`,
+              'success'
             )
         } else if (
           saved === count &&
@@ -160,28 +186,28 @@ export function useKipSave(userId: string) {
                     ? outcomes['edit-uncertain']
                     : outcomes[state]
             return finish(
-              `${count}/${rows.length} pembaruan terverifikasi. ${problem} Ambil ulang daftar sebelum melanjutkan.`,
-              true
+              `${count} dari ${rows.length} pembaruan terverifikasi. ${problem} Ambil ulang daftar sebelum melanjutkan.`,
+              uncertain ? 'review' : 'stopped'
             )
           }
           if (state === 'locked' || state === 'stale')
-            return finish(messages.unavailable, true)
+            return finish(messages.unavailable, 'review')
           if (reserved || state !== 'paused') await record(state)
           return finish(
-            `${count}/${rows.length} aktivitas terverifikasi. ${outcomes[state]}`,
-            true
+            `${count} dari ${rows.length} aktivitas terverifikasi. ${state === 'unverified' || state === 'unavailable' ? 'Hasil penyimpanan berikutnya belum bisa dipastikan.' : state === 'blocked' ? 'Penyimpanan terhenti. Periksa periode, Rencana Kinerja, dan isian aktivitas.' : outcomes[state]}`,
+            saveNeedsReview(state) ? 'review' : 'stopped'
           )
         } else return
         setStatus(
-          `${count}/${rows.length} aktivitas terverifikasi. Biarkan dialog ini terbuka sampai selesai.`
+          `${count} dari ${rows.length} aktivitas terverifikasi. Biarkan jendela ini terbuka sampai selesai.`
         )
       }
       window.clearTimeout(timer)
       timer = window.setTimeout(
         () =>
           finish(
-            `${count}/${rows.length} terverifikasi. ${messages.unavailable}`,
-            true
+            `${count} dari ${rows.length} aktivitas terverifikasi. ${messages.unavailable}`,
+            'review'
           ),
         120000
       )
@@ -193,18 +219,20 @@ export function useKipSave(userId: string) {
         if (!(event instanceof CustomEvent)) return
         queue = queue
           .then(() => receive(event.detail))
-          .catch((error: unknown) => {
-            finish(
-              `${error instanceof Error ? error.message : 'Gagal mencatat status.'} Periksa daftar KiPApp sebelum mencoba lagi.`,
-              true
-            )
+          .catch(() => {
+            if (!signal.aborted)
+              finish(
+                `${count} dari ${rows.length} aktivitas terverifikasi. RapiBuol tidak dapat memastikan hasil selanjutnya. Periksa daftar KiPApp sebelum mencoba lagi.`,
+                'review'
+              )
           })
       },
       { signal }
     )
     setBatch(data)
     setSaving(true)
-    setStatus('Menghubungkan ke ekstensi…')
+    setResult(undefined)
+    setStatus('Menghubungkan ke KiPApp…')
     button.dispatchEvent(
       new CustomEvent(
         edits ? 'rapibuol:edit-identity' : 'rapibuol:sync-identity',
@@ -221,5 +249,19 @@ export function useKipSave(userId: string) {
       )
     )
   }
-  return { save, batch, status: status || warning, saving, incompatible }
+  function clearResult() {
+    setResult(undefined)
+    setStatus('')
+  }
+
+  return {
+    save,
+    batch,
+    status: status || warning,
+    saving,
+    incompatible,
+    installed,
+    result,
+    clearResult,
+  }
 }

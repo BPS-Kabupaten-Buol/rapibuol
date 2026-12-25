@@ -20,6 +20,7 @@ import {
   canSend,
   compareKip,
   editFields,
+  saveNeedsReview,
   savedIdentity,
   syncStatus,
   type SyncEntry,
@@ -242,6 +243,13 @@ test('Save baru diakui setelah verifikasi; hanya yang belum dikirim dan gagal am
     ['pending', 'failed']
   )
   assert.equal(canSend(undefined), false)
+})
+
+test('arahkan pemeriksaan untuk duplikat atau hasil tidak pasti, bukan galat isian sebelum simpan', () => {
+  for (const outcome of ['duplicate', 'unverified', 'unavailable'] as const)
+    assert.equal(saveNeedsReview(outcome), true)
+  for (const outcome of ['field-error', 'date-error', 'paused'] as const)
+    assert.equal(saveNeedsReview(outcome), false)
 })
 
 test('blokir duplikat pada RK dan rentang sama termasuk perbedaan kapital dan spasi', () => {

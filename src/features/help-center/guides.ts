@@ -84,8 +84,8 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Di bilah alamat browser, ketik brave://extensions untuk Brave, chrome://extensions untuk Chrome, atau edge://extensions untuk Edge. Aktifkan Developer mode (Mode pengembang).',
           'Klik Load unpacked (Muat yang belum dipaketkan). Pilih folder hasil ekstrak yang langsung berisi manifest.json, bukan berkas ZIP. Pastikan RapiBuol untuk KiPApp muncul dan aktif.',
           'Muat ulang RapiBuol dan KiPApp. Jika memakai aplikasi terpasang (PWA), tutup dan buka kembali aplikasinya. Gunakan browser dan profil yang sama dengan saat memasang PWA.',
-          'Buka Aktivitas → Presensi atau RK KiPApp → Impor RK. Klik Cek koneksi KiPApp. Jika diminta, pilih Masuk ke KiPApp, selesaikan login SSO di browser, lalu cek kembali. Tab sementara untuk membaca data akan tertutup sendiri.',
-          'Pilih tahun dan periode SKP, lalu klik Ambil dari KiPApp. Periksa akun, periode, dan pratinjau sebelum menyimpan. Untuk kegiatan lama, gunakan Cocokkan dengan KiPApp di Rekap KiPApp terlebih dahulu agar tidak membuat duplikat.',
+          'Di Rekap KiPApp atau Laporan, buka Mulai sinkronisasi. Jika diminta, pilih Cek koneksi KiPApp, lalu Masuk ke KiPApp. Setelah masuk dengan akun BPS, kembali ke RapiBuol dan pilih Periksa koneksi lagi.',
+          'Untuk mengambil RK atau presensi, pilih tahun dan periode SKP lalu klik Ambil dari KiPApp. Periksa akun, periode, dan pratinjau. Untuk kegiatan lama, gunakan Cocokkan dengan KiPApp di Rekap KiPApp terlebih dahulu agar tidak membuat duplikat.',
           'Mulai v1.13, impor, pencocokan, dan sinkronisasi berjalan di tab latar belakang. Biarkan RapiBuol terbuka untuk memantau progres. Tab KiPApp yang tidak Anda buka sendiri akan tertutup setelah berhasil. Jika perlu login ulang, pilih Masuk ke KiPApp.',
           'Di halaman Pelaksanaan, ekstensi menutup pesan “Akses notifikasi” dari KiPApp agar formulir bisa terbuka. Jika browser meminta izin notifikasi, Anda tetap memilih sendiri apakah akan mengizinkan atau memblokirnya.',
           'Mulai v1.14, RapiBuol memeriksa versi otomatis saat dibuka. Pilih Unduh pembaruan atau Nanti saja untuk menunda pengingat versi itu sampai tab ditutup. Di Settings → Ekstensi KiPApp, pilih Cek pembaruan untuk memeriksa lagi atau Cek koneksi KiPApp untuk menguji sesi SSO.',
@@ -348,14 +348,14 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
         to: '/reports',
         steps: [
           'Laporan dibuka pada triwulan berjalan. Pilih periode dan tahun lain atau ubah jenis ke Bulanan.',
-          'Untuk melihat hanya aktivitas dengan RK, buka Rekap KiPApp. Pilih periode SKP atau cari RK sebelum mengekspor dan menyinkronkan.',
+          'Untuk melihat hanya aktivitas dengan Rencana Kinerja (RK), buka Rekap KiPApp. Gunakan filter periode atau RK untuk mempersempit daftar jika perlu.',
           'Periksa nama pegawai, periode, ringkasan, dan baris pada pratinjau. Perbarui aktivitas sumber jika jadwal, target, realisasi, bukti dukung, atau status perlu dikoreksi.',
           'Pilih DOCX untuk menyunting laporan di Word, Excel untuk mengolah data, atau PDF untuk menyimpan dan mencetak laporan.',
           'Dengan ekstensi v1.12 atau lebih baru, pilih Cocokkan dengan KiPApp. Jika memakai aplikasi terpasang di laptop, gunakan ekstensi dan login SSO pada profil browser yang memasang RapiBuol. Periksa akun dan periode sebelum menandai pasangan yang cocok.',
           'Untuk mengedit kegiatan tertaut, pilih Tinjau perubahan. Periksa nilai lama dan baru, pilih kegiatan, lalu konfirmasi Perbarui. Perubahan di KiPApp memerlukan persetujuan tambahan. Jika terhenti, cocokkan kembali sebelum melanjutkan.',
           'Jika kegiatan dihapus di KiPApp, ambil ulang daftar lewat Cocokkan dengan KiPApp. Pastikan akun dan periodenya benar, centang kegiatan yang hilang lalu pilih Izinkan kirim ulang. Jika sudah dibuat ulang dengan isian identik, pilih Tautkan ID baru agar tidak membuat duplikat.',
-          'Pilih Sinkronkan yang siap untuk menyimpan hanya aktivitas lengkap yang belum tersinkron atau gagal sebelum Save. Buka Lihat alasannya untuk memperbaiki yang dilewati. Jika ada beberapa periode SKP, pilih satu per antrean. Pratinjau juga menyediakan CSV/JSON. Pengiriman untuk penilaian tetap manual.',
-          'Buka Riwayat untuk melihat waktu dan hasil Save. Coba ulang hanya tersedia untuk kegagalan yang aman. Jika hasil belum pasti, cocokkan dahulu. Kegiatan yang diubah setelah sinkron tidak dikirim ulang.',
+          'Pilih Mulai sinkronisasi di Laporan atau Rekap KiPApp. Jika ada beberapa periode SKP, pilih satu. Periksa daftar dan alasan aktivitas dilewati, lalu pilih Simpan ke KiPApp. Aktivitas yang tersimpan belum dikirim untuk penilaian.',
+          'Jika hasil belum pasti, pilih Periksa di KiPApp sebelum mencoba lagi. Buka Pilihan lainnya untuk melihat Riwayat, Cocokkan dengan KiPApp, atau unduh berkas CSV/JSON. Kegiatan yang diubah setelah sinkron tidak disimpan ulang.',
         ],
         images: [
           [

@@ -26,7 +26,6 @@ import {
   formatAchievement,
   getActivityAchievement,
 } from '@/features/activities/lib/activity-achievement'
-import { ExportKip } from '@/features/kipapp/components/export-kip'
 import { SyncSummary } from '@/features/kipapp/components/sync-summary'
 import { getTeams } from '@/features/teams/api/teams'
 import { getUnits } from '@/features/units/api/units'
@@ -80,7 +79,6 @@ export function ReportsPage() {
   const [month, setMonth] = useState(currentMonth)
   const [quarter, setQuarter] = useState(Math.floor((currentMonth - 1) / 3) + 1)
   const [year, setYear] = useState(currentYear)
-  const [showKip, setShowKip] = useState(false)
 
   const {
     data: activities = [],
@@ -208,24 +206,8 @@ export function ReportsPage() {
                 {target === 'xlsx' ? 'Excel' : target.toUpperCase()}
               </Button>
             ))}
-            <Button
-              variant='outline'
-              className='col-span-3 min-h-11 gap-2'
-              disabled={isLoading || isError || !report.rows.length}
-              onClick={() => setShowKip(true)}
-            >
-              <Download className='size-4' />
-              KiPApp
-            </Button>
           </div>
         </div>
-        {showKip && (
-          <ExportKip
-            activities={report.rows}
-            reportLabel={input.periodLabel}
-            close={() => setShowKip(false)}
-          />
-        )}
         <div className='no-print grid grid-cols-2 gap-4 sm:max-w-xl sm:grid-cols-3'>
           <div className='col-span-2 space-y-2 sm:col-span-1'>
             <label htmlFor='report-kind' className='text-sm font-medium'>
@@ -305,7 +287,6 @@ export function ReportsPage() {
             key={input.periodLabel}
             activities={report.rows}
             all={activities}
-            openExport={() => setShowKip(true)}
           />
         )}
         <ReportPreview
