@@ -45,8 +45,8 @@ import { orderedPeriods, resolvePeriod, type SavedPlan } from './lib/rencana'
 const recapStyle = {
   incomplete: [
     'Belum lengkap',
-    'border-s-slate-400 bg-muted/40',
-    'bg-muted text-foreground',
+    'border-s-red-500 bg-red-50 dark:bg-red-950/30',
+    'bg-red-100 text-red-950 dark:bg-red-900 dark:text-red-100',
   ],
   ready: [
     'Lengkap · Siap disimpan',
