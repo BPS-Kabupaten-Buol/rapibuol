@@ -193,10 +193,11 @@ function LinkedActivities({
           <ul className='max-h-[42dvh] divide-y overflow-y-auto rounded-md border text-sm'>
             {result.data.map((item) => (
               <li key={item.id}>
-                <button
+                <Button
                   type='button'
+                  variant='ghost'
                   aria-haspopup='dialog'
-                  className='flex min-h-11 w-full cursor-pointer flex-col gap-1 p-3 text-start wrap-anywhere hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+                  className='flex h-auto min-h-11 w-full cursor-pointer flex-col items-start gap-1 rounded-none p-3 text-start text-base wrap-anywhere whitespace-normal hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
                   onClick={(event) =>
                     setSelection({
                       activity: item,
@@ -204,11 +205,11 @@ function LinkedActivities({
                     })
                   }
                 >
-                  <span className='text-xs text-muted-foreground'>
+                  <span className='text-sm text-muted-foreground'>
                     {item.date}
                   </span>
                   <span className='font-medium'>{item.description}</span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { CloudDownload, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const choices = z.object({
   year: z.int(),
@@ -190,11 +191,10 @@ export function KipConnection(props: SourceProps) {
           </Button>
         )}
         {list && (
-          <div className='grid grid-cols-[auto_minmax(0,1fr)] gap-2'>
+          <div className='grid grid-cols-[auto_minmax(0,1fr)] gap-2 text-base'>
             <label className='grid gap-1'>
               Tahun
-              <select
-                className='h-9 rounded-md border bg-background px-2'
+              <NativeSelect
                 data-kip-source={source}
                 disabled={busy}
                 value={list.year}
@@ -212,12 +212,11 @@ export function KipConnection(props: SourceProps) {
                 {list.years.map((year) => (
                   <option key={year}>{year}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className='grid min-w-0 gap-1'>
               Periode SKP
-              <select
-                className='h-9 w-full min-w-0 rounded-md border bg-background px-2'
+              <NativeSelect
                 value={period}
                 disabled={busy || !list.periods.length}
                 onChange={(e) => {
@@ -231,18 +230,13 @@ export function KipConnection(props: SourceProps) {
                 {list.periods.map((label) => (
                   <option key={label}>{label}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
         )}
         <Button
           type='button'
-          size={setup ? 'default' : 'sm'}
-          className={
-            setup
-              ? 'h-auto min-h-11 w-full py-2 text-base whitespace-normal'
-              : undefined
-          }
+          className={`h-auto min-h-11 py-2 text-base whitespace-normal ${setup ? 'w-full' : ''}`}
           variant={
             setup && status !== 'missing' && status !== 'login'
               ? 'default'
@@ -271,9 +265,8 @@ export function KipConnection(props: SourceProps) {
         </Button>
         {list && (
           <Button
-            className='w-full'
+            className='min-h-11 w-full text-base'
             type='button'
-            size='sm'
             disabled={busy || !period}
             data-kip-source={source}
             data-kip-year={list.year}

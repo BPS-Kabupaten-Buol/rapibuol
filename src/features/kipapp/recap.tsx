@@ -205,14 +205,20 @@ function RecapList({
           >
             <SelectTrigger
               id='recap-period'
-              className='min-h-11 w-full *:data-[slot=select-value]:truncate'
+              className='min-h-11 w-full text-start text-base whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:min-w-0'
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent className='w-(--radix-select-trigger-width)'>
-              <SelectItem value='all'>Semua periode</SelectItem>
+              <SelectItem value='all' className='min-h-11 text-base'>
+                Semua periode
+              </SelectItem>
               {periods.map((label) => (
-                <SelectItem key={label} value={label} className='wrap-anywhere'>
+                <SelectItem
+                  key={label}
+                  value={label}
+                  className='min-h-11 text-base wrap-anywhere whitespace-normal'
+                >
                   {label}
                 </SelectItem>
               ))}
@@ -257,9 +263,9 @@ function RecapList({
         >
           <CardHeader className='bg-muted/50 p-4'>
             {period && (
-              <p className='text-xs text-muted-foreground'>{period}</p>
+              <p className='text-sm text-muted-foreground'>{period}</p>
             )}
-            <h3 className='font-semibold'>
+            <h3 className='text-lg font-semibold'>
               {plan ? `RK #${plan.kip_rk_id} · ${plan.nama}` : 'Tanpa RK'}
             </h3>
             {plan ? (
@@ -293,7 +299,7 @@ function RecapList({
                       type='button'
                       variant='ghost'
                       aria-haspopup='dialog'
-                      className='grid h-auto min-h-11 w-full cursor-pointer grid-cols-1 justify-stretch gap-2 rounded-none p-4 text-start font-normal whitespace-normal hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:gap-4'
+                      className='grid h-auto min-h-11 w-full cursor-pointer grid-cols-1 justify-stretch gap-2 rounded-none p-4 text-start text-base font-normal whitespace-normal hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:gap-4'
                       onClick={(event) =>
                         setSelection({
                           activity: row,
@@ -321,7 +327,10 @@ function RecapList({
                       <span className='flex flex-wrap items-center gap-2 sm:flex-col sm:items-end'>
                         <Badge
                           variant='outline'
-                          className={cn('whitespace-normal', badgeStyle)}
+                          className={cn(
+                            'text-sm whitespace-normal',
+                            badgeStyle
+                          )}
                         >
                           {plan && sync.isLoading ? 'Memuat status…' : label}
                         </Badge>

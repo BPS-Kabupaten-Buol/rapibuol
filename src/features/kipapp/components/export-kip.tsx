@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { LoaderCircle } from 'lucide-react'
 import { useAuth } from '@/context/auth-provider'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -11,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { NativeSelect } from '@/components/ui/native-select'
 import type { Activity } from '@/features/activities/data/schema'
 import { usePlans } from '../api/rencana'
 import { useKipSync } from '../api/sync'
@@ -178,11 +180,11 @@ export function ExportKip({
           (fileOnly || !guided) &&
           (skipped > 0 || all) && (
             <label className='flex min-h-11 items-center gap-3'>
-              <input
-                type='checkbox'
+              <Checkbox
+                className='size-5'
                 checked={all}
-                onChange={(event) => {
-                  setAll(event.target.checked)
+                onCheckedChange={(checked) => {
+                  setAll(checked === true)
                   setReviewPeriod(false)
                 }}
               />
@@ -199,9 +201,9 @@ export function ExportKip({
           >
             <label className='grid min-w-0 gap-2 font-medium'>
               Periode SKP
-              <select
+              <NativeSelect
                 required
-                className='min-h-11 w-full min-w-0 rounded-md border bg-background px-3 font-normal'
+                className='font-normal'
                 value={selected ? period : ''}
                 onChange={(event) => setPeriod(event.target.value)}
               >
@@ -211,7 +213,7 @@ export function ExportKip({
                     {label} ({group.rows.length} aktivitas)
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <Button type='submit' className={actionClass} disabled={!selected}>
               Lanjut ke pemeriksaan

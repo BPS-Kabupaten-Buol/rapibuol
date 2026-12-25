@@ -689,7 +689,7 @@ export function ActivitiesMutateDrawer({
                         <PlanPicker {...field} plans={eligible} optional />
                       </FormControl>
                       <FormMessage />
-                      <FormDescription className='text-xs wrap-anywhere'>
+                      <FormDescription className='wrap-anywhere'>
                         {plans.isError
                           ? 'RK gagal dimuat. Periksa koneksi dan migrasi KiPApp.'
                           : plans.isLoading
@@ -731,7 +731,7 @@ export function ActivitiesMutateDrawer({
                             type='button'
                             variant='link'
                             size='sm'
-                            className='justify-self-start px-0'
+                            className='min-h-11 justify-self-start px-0'
                             disabled={!suggestion || field.value === null}
                             onClick={() => field.onChange(null)}
                           >
@@ -769,7 +769,7 @@ export function ActivitiesMutateDrawer({
                               }
                             />
                           </FormControl>
-                          <p className='text-xs text-muted-foreground'>
+                          <p className='text-sm text-muted-foreground'>
                             Nilai awal 100%. Sesuaikan dengan hasil pekerjaan
                             atau kosongkan untuk mengikuti realisasi / target.
                           </p>
@@ -862,11 +862,16 @@ export function ActivitiesMutateDrawer({
         </Form>
         <SheetFooter className='gap-2 pt-2'>
           <SheetClose asChild>
-            <Button variant='outline' disabled={saving}>
+            <Button variant='outline' className='min-h-11' disabled={saving}>
               Tutup
             </Button>
           </SheetClose>
-          <Button form={formId} type='submit' disabled={saving}>
+          <Button
+            form={formId}
+            type='submit'
+            className='min-h-11 text-base'
+            disabled={saving}
+          >
             {saving && (
               <Loader2
                 className='size-4 motion-safe:animate-spin'

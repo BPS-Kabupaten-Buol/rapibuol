@@ -2,6 +2,10 @@
   "minimum": "1.12.0",
   "releases": [
     {
+      "version": "1.14.1",
+      "changes": "Tab Pelaksanaan yang dibuka ekstensi ditutup setelah semua aktivitas berhasil diverifikasi, meski sempat dibuka pengguna. Tab KiPApp lain tidak ditutup."
+    },
+    {
       "version": "1.14.0",
       "changes": "RapiBuol dapat membaca versi ekstensi dan memberi tahu saat ada pembaruan tanpa membuka KiPApp."
     },

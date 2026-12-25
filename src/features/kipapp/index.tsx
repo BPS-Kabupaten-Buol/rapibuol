@@ -132,12 +132,12 @@ function PlanList() {
             <div className='flex flex-col gap-2 sm:flex-row'>
               <div className='relative min-w-0 flex-1'>
                 <SearchIcon
-                  className='absolute top-2.5 left-3 size-4 text-muted-foreground'
+                  className='pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground'
                   aria-hidden
                 />
                 <Input
                   type='search'
-                  className='bg-background pl-9'
+                  className='min-h-11 bg-background ps-9 md:text-base'
                   aria-label='Cari nama atau ID RK'
                   placeholder='Cari nama atau ID RK…'
                   value={query}
@@ -156,16 +156,18 @@ function PlanList() {
               >
                 <SelectTrigger
                   aria-label='Periode SKP'
-                  className='w-full min-w-0 bg-background sm:w-auto sm:max-w-1/2'
+                  className='min-h-11 w-full min-w-0 bg-background text-start text-base whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none sm:w-auto sm:max-w-1/2'
                 >
                   <CalendarDays className='size-4 text-muted-foreground' />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className='max-w-[calc(100vw-2rem)]'>
-                  <SelectItem value='all'>Semua periode</SelectItem>
+                  <SelectItem value='all' className='min-h-11 text-base'>
+                    Semua periode
+                  </SelectItem>
                   {periods.map((label) => (
                     <SelectItem
-                      className='whitespace-normal'
+                      className='min-h-11 text-base whitespace-normal'
                       key={label}
                       value={label}
                     >
@@ -182,7 +184,10 @@ function PlanList() {
                 clear()
               }}
             >
-              <TabsList aria-label='Penggunaan RK' className='w-full sm:w-fit'>
+              <TabsList
+                aria-label='Penggunaan RK'
+                className='h-auto w-full flex-wrap sm:w-fit'
+              >
                 {(
                   [
                     ['all', 'Semua', matches.length],
@@ -193,7 +198,7 @@ function PlanList() {
                   <TabsTrigger
                     key={key}
                     value={key}
-                    className='gap-1 px-1.5 text-xs sm:px-3 sm:text-sm'
+                    className='h-auto min-h-11 gap-1 px-2 text-sm'
                   >
                     {text}
                     <span className='text-muted-foreground tabular-nums'>
@@ -296,10 +301,10 @@ function PlanList() {
                           />
                           <div className='flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:items-center lg:gap-5'>
                             <div className='min-w-0 flex-1 space-y-2'>
-                              <p className='text-sm leading-relaxed font-medium wrap-anywhere'>
+                              <p className='text-base leading-relaxed font-medium wrap-anywhere'>
                                 {plan.nama}
                               </p>
-                              <div className='flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
+                              <div className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
                                 <Badge
                                   variant={
                                     plan.jenis === 'Utama'
@@ -320,11 +325,11 @@ function PlanList() {
                                 · <span>{plan.jumlah_iki} IKI</span>
                               </div>
                             </div>
-                            <div className='flex items-center gap-1'>
+                            <div className='flex flex-wrap items-center gap-2'>
                               <Button
                                 variant='ghost'
                                 size='sm'
-                                className='mr-auto text-primary'
+                                className='mr-auto min-h-11 px-2 text-primary'
                                 aria-label={`${count ?? 0} aktivitas untuk ${id}`}
                                 onClick={() =>
                                   setAction({ kind: 'links', plan })
@@ -336,7 +341,7 @@ function PlanList() {
                               <Button
                                 size='icon'
                                 variant='ghost'
-                                className='size-8 text-muted-foreground'
+                                className='size-11 text-muted-foreground'
                                 title='Edit RK'
                                 aria-label={`Edit ${id}`}
                                 onClick={() =>
@@ -348,7 +353,7 @@ function PlanList() {
                               <Button
                                 size='icon'
                                 variant='ghost'
-                                className='size-8 text-muted-foreground hover:text-destructive'
+                                className='size-11 text-muted-foreground hover:text-destructive'
                                 aria-label={`Hapus ${id}`}
                                 title={
                                   count

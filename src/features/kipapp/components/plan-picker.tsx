@@ -57,12 +57,12 @@ export function PlanPicker({
           variant='outline'
           role='combobox'
           aria-expanded={open}
-          className='h-auto min-h-10 w-full min-w-0 justify-between gap-2 py-2 text-left font-normal whitespace-normal'
+          className='h-auto min-h-11 w-full min-w-0 justify-between gap-2 py-2 text-start text-base font-normal whitespace-normal'
         >
           {current ? (
             <span className='min-w-0 wrap-anywhere'>
               {current.nama}
-              <span className='mt-1 block text-xs text-muted-foreground'>
+              <span className='mt-1 block text-sm text-muted-foreground'>
                 #{current.kip_rk_id} · {current.jenis} · {current.jumlah_iki}{' '}
                 IKI
               </span>
@@ -112,11 +112,11 @@ export function PlanPicker({
                     key={p.id}
                     value={p.id}
                     onSelect={() => select(p.id)}
-                    className='cursor-pointer items-start gap-2 px-3 py-2.5'
+                    className='min-h-11 cursor-pointer items-start gap-2 px-3 py-2.5 text-base'
                   >
                     <span className='min-w-0 flex-1 leading-snug wrap-anywhere'>
                       {p.nama}
-                      <span className='mt-1 block text-xs text-muted-foreground'>
+                      <span className='mt-1 block text-sm text-muted-foreground'>
                         #{p.kip_rk_id} · {p.jenis} · {p.jumlah_iki} IKI
                       </span>
                     </span>

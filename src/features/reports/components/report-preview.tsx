@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import {
   REPORT_COLUMN_WEIGHTS,
   type ReportDocInput,
@@ -33,48 +34,55 @@ function ReportActivityCard({ row }: { row: ReportDocRow }) {
   ].filter(([, value]) => hasValue(value))
 
   return (
-    <li className='min-w-0 rounded-xl border bg-card p-4 text-card-foreground sm:p-5'>
-      <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
-        <p className='text-sm font-medium wrap-anywhere text-muted-foreground'>
-          {row.date}
-          {hasValue(row.time) && ` · ${row.time}`}
-        </p>
-        <Badge
-          variant={row.status === 'Selesai' ? 'default' : 'secondary'}
-          className='max-w-full wrap-anywhere whitespace-normal'
-        >
-          <span className='sr-only'>Status: </span>
-          {row.status}
-        </Badge>
-      </div>
-      <h3 className='mt-2 leading-snug font-semibold wrap-anywhere'>
-        {row.description}
-      </h3>
-      {details.length > 0 && (
-        <dl className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-4 text-sm sm:grid-cols-3 lg:grid-cols-5'>
-          {details.map(([label, value]) => (
-            <div key={label} className='min-w-0'>
-              <dt className='text-xs text-muted-foreground'>{label}</dt>
-              <dd className='mt-0.5 font-medium wrap-anywhere'>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {evidenceHref ? (
-        <a
-          href={evidenceHref}
-          target='_blank'
-          rel='noopener noreferrer'
-          aria-label={`Buka bukti dukung untuk ${row.description} (tab baru)`}
-          className='mt-1 inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid'
-        >
-          Buka bukti dukung
-        </a>
-      ) : hasValue(evidence) ? (
-        <p className='mt-3 text-sm wrap-anywhere whitespace-pre-wrap'>
-          <span className='font-medium'>Bukti dukung:</span> {evidence}
-        </p>
-      ) : null}
+    <li className='min-w-0'>
+      <Card className='gap-0 p-4 shadow-none sm:p-5'>
+        <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+          <p className='text-sm font-medium wrap-anywhere text-muted-foreground'>
+            {row.date}
+            {hasValue(row.time) && ` · ${row.time}`}
+          </p>
+          <Badge
+            variant={row.status === 'Selesai' ? 'default' : 'secondary'}
+            className='max-w-full text-sm wrap-anywhere whitespace-normal'
+          >
+            <span className='sr-only'>Status: </span>
+            {row.status}
+          </Badge>
+        </div>
+        <h3 className='mt-2 text-lg leading-snug font-semibold wrap-anywhere'>
+          {row.description}
+        </h3>
+        {details.length > 0 && (
+          <dl className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-4 text-base sm:grid-cols-3 lg:grid-cols-5'>
+            {details.map(([label, value]) => (
+              <div key={label} className='min-w-0'>
+                <dt className='text-sm text-muted-foreground'>{label}</dt>
+                <dd className='mt-0.5 font-medium wrap-anywhere'>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {evidenceHref ? (
+          <Button
+            asChild
+            variant='link'
+            className='mt-1 min-h-11 self-start px-0 text-base underline'
+          >
+            <a
+              href={evidenceHref}
+              target='_blank'
+              rel='noopener noreferrer'
+              aria-label={`Buka bukti dukung untuk ${row.description} (tab baru)`}
+            >
+              Buka bukti dukung
+            </a>
+          </Button>
+        ) : hasValue(evidence) ? (
+          <p className='mt-3 text-sm wrap-anywhere whitespace-pre-wrap'>
+            <span className='font-medium'>Bukti dukung:</span> {evidence}
+          </p>
+        ) : null}
+      </Card>
     </li>
   )
 }
@@ -161,7 +169,7 @@ export function ReportPreview({
                 key={label}
                 className='min-w-0 rounded-lg bg-muted p-2 sm:p-3'
               >
-                <dt className='text-xs text-muted-foreground'>{label}</dt>
+                <dt className='text-sm text-muted-foreground'>{label}</dt>
                 <dd className='mt-1 text-xl font-semibold wrap-anywhere tabular-nums'>
                   {value}
                 </dd>
