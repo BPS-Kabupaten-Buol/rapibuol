@@ -39,8 +39,14 @@ export function SyncSummary({
     return prepareKip(pending, plans.data, userId)
   }, [activities, statuses, plans.data, userId, isError, isLoading])
   const counts = { synced: 0, pending: 0, failed: 0, changed: 0, uncertain: 0 }
-  for (const value of statuses.values()) counts[value]++
-  const remaining = counts.pending + counts.failed
+  let unfinished = 0
+  let remaining = 0
+  for (const activity of activities) {
+    const status = statuses.get(activity.id)
+    if (status) counts[status]++
+    if (!activity.is_done) unfinished++
+    else if (canSend(status)) remaining++
+  }
   const ready = remaining - (queue?.errors.length ?? 0)
   function close() {
     setDialog(undefined)
@@ -86,6 +92,12 @@ export function SyncSummary({
             value={counts.synced}
             max={activities.length}
           />
+          {unfinished > 0 && (
+            <p>
+              {unfinished} aktivitas belum ditandai <strong>Selesai</strong> dan
+              tidak masuk antrean sinkronisasi.
+            </p>
+          )}
           {(counts.changed > 0 || counts.uncertain > 0) && (
             <p>
               {counts.changed + counts.uncertain} aktivitas perlu diperiksa.

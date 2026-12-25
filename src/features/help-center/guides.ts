@@ -354,7 +354,7 @@ const guideSections: readonly { title: string; guides: readonly Guide[] }[] = [
           'Dengan ekstensi v1.12 atau lebih baru, pilih Cocokkan dengan KiPApp. Jika memakai aplikasi terpasang di laptop, gunakan ekstensi dan login SSO pada profil browser yang memasang RapiBuol. Periksa akun dan periode sebelum menandai pasangan yang cocok.',
           'Untuk mengedit kegiatan tertaut, pilih Tinjau perubahan. Periksa nilai lama dan baru, pilih kegiatan, lalu konfirmasi Perbarui. Perubahan di KiPApp memerlukan persetujuan tambahan. Jika terhenti, cocokkan kembali sebelum melanjutkan.',
           'Jika kegiatan dihapus di KiPApp, ambil ulang daftar lewat Cocokkan dengan KiPApp. Pastikan akun dan periodenya benar, centang kegiatan yang hilang lalu pilih Izinkan kirim ulang. Jika sudah dibuat ulang dengan isian identik, pilih Tautkan ID baru agar tidak membuat duplikat.',
-          'Pilih Mulai sinkronisasi di Laporan atau Rekap KiPApp. Jika ada beberapa periode SKP, pilih satu. Periksa daftar dan alasan aktivitas dilewati, lalu pilih Simpan ke KiPApp. Aktivitas yang tersimpan belum dikirim untuk penilaian.',
+          'Tandai aktivitas Selesai agar diperiksa untuk sinkronisasi atau ekspor KiPApp. Pilih Mulai sinkronisasi di Laporan atau Rekap KiPApp. Pilih satu periode SKP, periksa daftar, lalu pilih Simpan ke KiPApp. Aktivitas yang tersimpan belum dikirim untuk penilaian.',
           'Jika hasil belum pasti, pilih Periksa di KiPApp sebelum mencoba lagi. Buka Pilihan lainnya untuk melihat Riwayat, Cocokkan dengan KiPApp, atau unduh berkas CSV/JSON. Kegiatan yang diubah setelah sinkron tidak disimpan ulang.',
         ],
         images: [

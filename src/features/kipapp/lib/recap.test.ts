@@ -86,7 +86,7 @@ test('default periode mengikuti tanggal mulai terbaru, termasuk RK yang belum di
   assert.equal(resolvePeriod([]), 'all')
 })
 
-test('kelengkapan rekap mengikuti antrean nyata, bukan status selesai atau warna sinkron saja', () => {
+test('rekap membedakan belum selesai, belum lengkap, dan siap disimpan', () => {
   const plan: SavedPlan = {
     id: 'rk',
     user_id: 'owner',
@@ -112,7 +112,7 @@ test('kelengkapan rekap mengikuti antrean nyata, bukan status selesai atau warna
     realization: 1,
     unit: null,
     assignor: null,
-    is_done: false,
+    is_done: true,
     created_at: plan.mulai,
     updated_at: null,
     link_bukti_dukung: 'https://example.org/bukti',
@@ -121,15 +121,17 @@ test('kelengkapan rekap mengikuti antrean nyata, bukan status selesai atau warna
     kip_progres: 100,
   }
   const rows = [
+    { ...base, id: 8, is_done: false },
     base,
     { ...base, id: 2 },
-    { ...base, id: 3, link_bukti_dukung: null, is_done: true },
+    { ...base, id: 3, link_bukti_dukung: null },
     { ...base, id: 4 },
     { ...base, id: 5 },
     { ...base, id: 6 },
     { ...base, id: 7, description: 'Pemeriksaan hasil survei' },
   ]
   const status = new Map<number, SyncStatus>([
+    [8, 'pending'],
     [1, 'pending'],
     [2, 'pending'],
     [3, 'pending'],
@@ -142,9 +144,20 @@ test('kelengkapan rekap mengikuti antrean nyata, bukan status selesai atau warna
   assert.deepEqual([...ready], [1, 7])
   assert.deepEqual(
     rows.map((row) =>
-      recapActivityState(status.get(row.id), ready.has(row.id))
+      recapActivityState(status.get(row.id), ready.has(row.id), row.is_done)
     ),
-    ['ready', 'incomplete', 'incomplete', 'synced', 'review', 'review', 'ready']
+    [
+      'unfinished',
+      'ready',
+      'incomplete',
+      'incomplete',
+      'synced',
+      'review',
+      'review',
+      'ready',
+    ]
   )
-  assert.equal(recapActivityState(undefined, true), 'unknown')
+  assert.equal(recapActivityState(undefined, true, true), 'unknown')
+  assert.equal(recapActivityState('synced', false, false), 'synced')
+  assert.equal(recapActivityState('uncertain', false, false), 'review')
 })

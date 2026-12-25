@@ -32,7 +32,7 @@ Untuk aplikasi RapiBuol yang terpasang di laptop, aktifkan ekstensi v1.12.0 atau
 
 Di **Aktivitas**, nama RK ditonjolkan di tampilan kartu dan tabel. Urutkan menurut tanggal atau nama, atau seret kartu untuk menyimpan urutan manual per akun di perangkat ini. Buka detail untuk melihat properti yang sudah terisi di bawah tombol **Duplikat**.
 
-**RK KiPApp** dan **Rekap KiPApp** membuka periode SKP terbaru. Pilihan **Semua periode** tetap tersedia. Di Rekap, klik aktivitas untuk langsung mengeditnya. Label merah berarti **Belum lengkap**, biru **Lengkap · Siap disimpan**, dan hijau **Sudah tersinkron**. Aktivitas yang berubah atau belum terverifikasi ditandai **Perlu diperiksa**.
+**RK KiPApp** dan **Rekap KiPApp** membuka periode SKP terbaru. Pilihan **Semua periode** tetap tersedia. Di Rekap, klik aktivitas untuk langsung mengeditnya. Label merah berarti **Belum selesai** atau **Belum lengkap**, biru **Lengkap · Siap disimpan**, dan hijau **Sudah tersinkron**. Aktivitas yang berubah atau belum terverifikasi ditandai **Perlu diperiksa**.
 
 **Laporan** menampilkan kartu kegiatan, termasuk aktivitas tanpa RK, dan dibuka pada triwulan berjalan. Tampilan cetak dan unduhan tetap menggunakan format laporan.
 
@@ -51,9 +51,10 @@ Jika kegiatan dihapus di KiPApp, ambil ulang daftar lewat **Cocokkan dengan KiPA
    Edit sesuai hasil sebenarnya atau pilih **Buat ulang capaian**. Kosongkan
    progres untuk memakai persentase realisasi terhadap target jika valid.
 3. Di **Rekap KiPApp** atau **Laporan**, pilih **Mulai sinkronisasi**. Pilih satu
-   periode jika diminta, periksa aktivitas yang akan disimpan dan lengkapi yang
-   dilewati bila perlu. Panduan membantu memasang ekstensi atau masuk ke KiPApp
-   jika koneksi belum siap. Periksa akun dan jumlah aktivitas, lalu simpan.
+   periode jika diminta. Hanya aktivitas yang ditandai **Selesai** yang diperiksa
+   untuk sinkronisasi dan ekspor KiPApp. Lengkapi isian jika diminta. Panduan
+   membantu memasang ekstensi atau masuk ke KiPApp jika koneksi belum siap.
+   Periksa akun dan jumlah aktivitas, lalu simpan.
    Biarkan jendela RapiBuol terbuka sampai selesai. Jika hasil belum pasti,
    pilih **Periksa di KiPApp** sebelum mencoba lagi. Aktivitas yang disimpan
    tidak dikirim untuk penilaian. Untuk memilih aktivitas sendiri, gunakan

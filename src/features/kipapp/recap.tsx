@@ -42,12 +42,14 @@ import {
 } from './lib/recap'
 import { orderedPeriods, resolvePeriod, type SavedPlan } from './lib/rencana'
 
+const notReadyStyle = [
+  'border-s-red-500 bg-red-50 dark:bg-red-950/30',
+  'bg-red-100 text-red-950 dark:bg-red-900 dark:text-red-100',
+] as const
+
 const recapStyle = {
-  incomplete: [
-    'Belum lengkap',
-    'border-s-red-500 bg-red-50 dark:bg-red-950/30',
-    'bg-red-100 text-red-950 dark:bg-red-900 dark:text-red-100',
-  ],
+  unfinished: ['Belum selesai', ...notReadyStyle],
+  incomplete: ['Belum lengkap', ...notReadyStyle],
   ready: [
     'Lengkap · Siap disimpan',
     'border-s-blue-500 bg-blue-50 dark:bg-blue-950/30',
@@ -250,7 +252,8 @@ function RecapList({
               const status = sync.statuses.get(row.id)
               const state = recapActivityState(
                 ready ? status : undefined,
-                ready?.has(row.id) ?? false
+                ready?.has(row.id) ?? false,
+                row.is_done
               )
               const [label, rowStyle, badgeStyle] = recapStyle[state]
               const progress =

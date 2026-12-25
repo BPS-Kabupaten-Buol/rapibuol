@@ -198,7 +198,7 @@ const activity: Activity = {
   volume: 4,
   realization: 2,
   description: 'Menyusun tabel',
-  is_done: false,
+  is_done: true,
   link_bukti_dukung: 'https://example.org/bukti',
   coordinates: null,
   unit: null,
@@ -445,6 +445,25 @@ test('ID hilang: izinkan ulang hanya setelah diperiksa, atau tautkan pengganti i
   assert.equal(result.rows[0].action, undefined)
 })
 
+test('antrean melewati aktivitas belum selesai sebelum validasi tanggal dan duplikat', () => {
+  const same = { ...local, id: 13, is_done: false }
+  const invalid = { ...same, id: 14, end_date: '2026-10-01' }
+  const rows = [same, invalid, local]
+  const queue = prepareKip(rows, [saved], 'owner')
+  assert.deepEqual(queue.errors, [])
+  assert.deepEqual(queue.groups.values().next().value?.rows, [local])
+  assert.deepEqual(
+    previewKip(rows, [saved], 'owner').data?.activities.map(
+      (row) => row.activity_id
+    ),
+    [String(local.id)]
+  )
+  assert.deepEqual(previewKip([invalid], [saved], 'owner'), {
+    data: null,
+    errors: [],
+  })
+})
+
 test('Laporan melewati isian tidak lengkap tanpa menggeser pasangan Save atau mencampur periode SKP', () => {
   const second = {
     ...saved,
@@ -538,6 +557,12 @@ test('Edit menampilkan nilai sebenarnya, termasuk progres nol, dan hanya memperb
   }
   const change = await compare([before], entry, activity)
   assert.ok(change.edit)
+  const unfinished = await compare([before], entry, {
+    ...activity,
+    is_done: false,
+  })
+  assert.equal(unfinished.edit, undefined)
+  assert.match(unfinished.reason ?? '', /Tandai aktivitas Selesai/)
   assert.equal(change.edit.overwrite, false)
   assert.deepEqual(editFields(change.edit), [
     ['Progres', '50%', '0%'],

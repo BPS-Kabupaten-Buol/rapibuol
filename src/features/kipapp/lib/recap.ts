@@ -21,10 +21,12 @@ export function recapReadiness(
 
 export function recapActivityState(
   status: SyncStatus | undefined,
-  ready: boolean
+  ready: boolean,
+  done: boolean
 ) {
   if (status === 'synced') return 'synced'
   if (status === 'changed' || status === 'uncertain') return 'review'
+  if (!done) return 'unfinished'
   if (!status) return 'unknown'
   return ready ? 'ready' : 'incomplete'
 }

@@ -54,11 +54,14 @@ export function ExportKip({
   const [connected, setConnected] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const focusedTrigger = useRef(document.activeElement)
-  const remaining = activities.filter((a) => canSend(sync.statuses.get(a.id)))
+  const finished = activities.filter((a) => a.is_done)
+  const unfinished = activities.length - finished.length
   const available =
     !batch && user && !plans.isError && !sync.isLoading ? plans.data : undefined
   const includeAll = all || ((fileOnly || !guided) && sync.isError)
-  const candidates = includeAll ? activities : remaining
+  const candidates = includeAll
+    ? finished
+    : finished.filter((a) => canSend(sync.statuses.get(a.id)))
   const queue =
     available && user && guided && !includeAll
       ? prepareKip(candidates, available, user.id)
@@ -115,7 +118,7 @@ export function ExportKip({
   }
 
   const errors = queue?.errors ?? preview?.errors
-  const skipped = activities.length - candidates.length
+  const skipped = finished.length - candidates.length
   return (
     <Dialog
       open
@@ -162,6 +165,12 @@ export function ExportKip({
           </DialogDescription>
         </DialogHeader>
 
+        {!batch && unfinished > 0 && (
+          <p>
+            {unfinished} aktivitas dilewati karena belum ditandai{' '}
+            <strong>Selesai</strong>.
+          </p>
+        )}
         {!batch &&
           !saving &&
           !sync.isLoading &&

@@ -54,6 +54,7 @@ export function prepareKip(
   const errors: string[] = []
   const groups = new Map<string, { data: KipBatch; rows: Activity[] }>()
   for (const a of activities) {
+    if (!a.is_done) continue
     const plan = byId.get(a.kip_rk_id ?? '')
     const issues: string[] = []
     if (!Number.isSafeInteger(a.id) || a.id <= 0 || seen.has(a.id))
@@ -155,7 +156,7 @@ export function prepareKip(
   return { groups, errors }
 }
 
-// Pilihan eksplisit di Aktivitas dan unduhan seluruh berkas tidak boleh terpotong.
+// Pilihan eksplisit dan unduhan tidak boleh memotong aktivitas selesai yang tidak valid.
 export function previewKip(
   activities: Activity[],
   plans: SavedPlan[],

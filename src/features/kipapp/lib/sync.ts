@@ -402,6 +402,8 @@ export async function compareKip(
       if (row.change && diff.length) {
         const existing = remote.get(key)
         if (r.dikirim) row.reason += ' Sudah dikirim untuk penilaian.'
+        else if (!a.is_done)
+          row.reason += ' Tandai aktivitas Selesai sebelum memperbarui KiPApp.'
         else if (editable === undefined)
           row.reason += ' Edit memerlukan ekstensi v1.11 atau lebih baru.'
         else if (!editable)
